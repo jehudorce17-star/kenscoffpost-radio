@@ -14,6 +14,9 @@ export default function Admin() {
 
   const [section, setSection] = useState('Dashboard')
 
+  // Dashboard
+  const [dashboardLoading, setDashboardLoading] = useState(true)
+
   // Actualités
   const [news, setNews] = useState([])
   const [title, setTitle] = useState('')
@@ -38,7 +41,7 @@ export default function Admin() {
   const [emissionPublished, setEmissionPublished] = useState(false)
   const [loadingEmissions, setLoadingEmissions] = useState(false)
 
-  // Preview foto émission
+  // Photo preview
   useEffect(() => {
     if (!emissionImageFile) {
       setEmissionImagePreview(emissionImageUrl)
@@ -51,7 +54,7 @@ export default function Admin() {
     return () => URL.revokeObjectURL(previewUrl)
   }, [emissionImageFile, emissionImageUrl])
 
-  // Vérification de l'administrateur
+  // Vérification de session
   useEffect(() => {
     let mounted = true
 
@@ -62,19 +65,17 @@ export default function Admin() {
 
       if (error) {
         setSession(null)
-        setCheckingAuth(false)
-        return
-      }
-
-      const currentSession = data.session
-
-      if (
-        currentSession?.user?.email?.toLowerCase() ===
-        ADMIN_EMAIL.toLowerCase()
-      ) {
-        setSession(currentSession)
       } else {
-        setSession(null)
+        const currentSession = data.session
+
+        if (
+          currentSession?.user?.email?.toLowerCase() ===
+          ADMIN_EMAIL.toLowerCase()
+        ) {
+          setSession(currentSession)
+        } else {
+          setSession(null)
+        }
       }
 
       setCheckingAuth(false)
@@ -103,6 +104,36 @@ export default function Admin() {
     }
   }, [])
 
+  // Charger les données du Dashboard dès la connexion
+  useEffect(() => {
+    if (session) {
+      loadDashboardData()
+    }
+  }, [session])
+
+  async function loadDashboardData() {
+    setDashboardLoading(true)
+
+    const [emissionsResult, newsResult] = await Promise.all([
+      supabase.from('emissions').select('*').order('created_at', {
+        ascending: false
+      }),
+      supabase.from('news').select('*').order('created_at', {
+        ascending: false
+      })
+    ])
+
+    if (!emissionsResult.error) {
+      setEmissions(emissionsResult.data || [])
+    }
+
+    if (!newsResult.error) {
+      setNews(newsResult.data || [])
+    }
+
+    setDashboardLoading(false)
+  }
+
   // Connexion
   async function login(e) {
     e.preventDefault()
@@ -129,16 +160,15 @@ export default function Admin() {
     setLoggingIn(false)
   }
 
-  // Menu administrasyon
   const menu = [
-    'Dashboard',
-    'Émissions',
-    'Programmes',
-    'Actualités',
-    'Paramètres'
+    { name: 'Dashboard', icon: '▦' },
+    { name: 'Émissions', icon: '♫' },
+    { name: 'Programmes', icon: '▤' },
+    { name: 'Actualités', icon: '▣' },
+    { name: 'Paramètres', icon: '⚙' }
   ]
 
-  // Chaje émissions
+  // Charger les émissions
   async function loadEmissions() {
     setLoadingEmissions(true)
 
@@ -157,7 +187,6 @@ export default function Admin() {
     setEmissions(data || [])
   }
 
-  // Reyinisyalize fòm émission
   function resetEmissionForm() {
     setEmissionTitle('')
     setEmissionDescription('')
@@ -171,7 +200,6 @@ export default function Admin() {
     setEmissionError('')
   }
 
-  // Anrejistre yon émission ak foto
   async function saveEmission(e) {
     e.preventDefault()
     setEmissionError('')
@@ -207,7 +235,6 @@ export default function Admin() {
     try {
       let finalImageUrl = emissionImageUrl
 
-      // Telechaje nouvo foto si gen youn
       if (emissionImageFile) {
         const fileExt = emissionImageFile.name.split('.').pop()
 
@@ -219,9 +246,7 @@ export default function Admin() {
           .from('news-images')
           .upload(fileName, emissionImageFile)
 
-        if (uploadError) {
-          throw uploadError
-        }
+        if (uploadError) throw uploadError
 
         const { data: publicUrlData } = supabase.storage
           .from('news-images')
@@ -248,15 +273,15 @@ export default function Admin() {
           .insert([completeEmissionData])
       }
 
-      if (result.error) {
-        throw result.error
-      }
+      if (result.error) throw result.error
+
+      const wasEditing = Boolean(editingEmission)
 
       resetEmissionForm()
       await loadEmissions()
 
       alert(
-        editingEmission
+        wasEditing
           ? 'Emisyon an modifye avèk siksè!'
           : 'Emisyon an anrejistre avèk siksè!'
       )
@@ -269,7 +294,6 @@ export default function Admin() {
     }
   }
 
-  // Efase yon émission
   async function deleteEmission(id) {
     const confirmDelete = window.confirm(
       'Èske ou vle efase emisyon sa a?'
@@ -291,7 +315,6 @@ export default function Admin() {
     alert('Emisyon an efase avèk siksè!')
   }
 
-  // Modifye yon émission
   function editEmission(item) {
     setEditingEmission(item.id)
     setEmissionTitle(item.title || '')
@@ -303,13 +326,10 @@ export default function Admin() {
     setEmissionPublished(item.published || false)
     setEmissionError('')
 
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  // Chaje actualités
+  // Actualités
   async function loadNews() {
     setLoadingNews(true)
     setErrorMessage('')
@@ -329,7 +349,6 @@ export default function Admin() {
     setNews(data || [])
   }
 
-  // Pibliye yon actualité
   async function addNews(e) {
     e.preventDefault()
     setErrorMessage('')
@@ -344,11 +363,15 @@ export default function Admin() {
       return
     }
 
+    if (imageFile.size > 5 * 1024 * 1024) {
+      setErrorMessage('Foto a pa dwe depase 5 MB.')
+      return
+    }
+
     setUploading(true)
 
     try {
       const fileExt = imageFile.name.split('.').pop()
-
       const fileName = `${Date.now()}-${Math.random()
         .toString(36).slice(2)}.${fileExt}`
 
@@ -356,37 +379,28 @@ export default function Admin() {
         .from('news-images')
         .upload(fileName, imageFile)
 
-      if (uploadError) {
-        throw uploadError
-      }
+      if (uploadError) throw uploadError
 
       const { data: publicUrlData } = supabase.storage
         .from('news-images')
         .getPublicUrl(fileName)
 
-      const imageUrl = publicUrlData.publicUrl
-
       const { error: insertError } = await supabase
         .from('news')
-        .insert([
-          {
-            title: title.trim(),
-            body: body.trim(),
-            image_url: imageUrl,
-            published: true
-          }
-        ])
+        .insert([{
+          title: title.trim(),
+          body: body.trim(),
+          image_url: publicUrlData.publicUrl,
+          published: true
+        }])
 
-      if (insertError) {
-        throw insertError
-      }
+      if (insertError) throw insertError
 
       setTitle('')
       setBody('')
       setImageFile(null)
 
       await loadNews()
-
       alert('Actualité publiée avec succès !')
     } catch (error) {
       setErrorMessage(error.message || 'Une erreur est survenue.')
@@ -395,7 +409,6 @@ export default function Admin() {
     }
   }
 
-  // Déconnexion
   async function logout() {
     const { error } = await supabase.auth.signOut()
 
@@ -407,442 +420,504 @@ export default function Admin() {
     window.location.reload()
   }
 
-  // Changer de section
   function changeSection(item) {
     setSection(item)
 
-    if (item === 'Actualités') {
-      loadNews()
-    }
-
-    if (item === 'Émissions') {
-      loadEmissions()
-    }
+    if (item === 'Actualités') loadNews()
+    if (item === 'Émissions') loadEmissions()
+    if (item === 'Dashboard') loadDashboardData()
   }
 
-  // Vérification en cours
+  const publishedEmissions = emissions.filter(item => item.published).length
+  const publishedNews = news.filter(item => item.published).length
+
+  // Vérification
   if (checkingAuth) {
-    return <div style={{ padding: '40px' }}>Vérification...</div>
-  }
-
-  // Écran de connexion
-  if (!session) {
     return (
-      <div style={{
-        maxWidth: '420px',
-        margin: '80px auto',
-        padding: '30px',
-        border: '1px solid #ddd',
-        borderRadius: '12px'
-      }}>
-        <h1>KenscoffPost Radio</h1>
-        <h2>Admin Login</h2>
-
-        <form onSubmit={login}>
-          <input
-            type="email"
-            placeholder="Adresse email"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
-            required
-          />
-
-          <input
-            type="password"
-            placeholder="Mot de passe"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            required
-          />
-
-          {authError && (
-            <p style={{ color: 'red' }}>{authError}</p>
-          )}
-
-          <button type="submit" disabled={loggingIn}>
-            {loggingIn ? 'Connexion...' : 'Se connecter'}
-          </button>
-        </form>
+      <div className="admin-loading-screen">
+        <div className="admin-loader" />
+        <p>Vérification de votre accès...</p>
       </div>
     )
   }
 
-  // Interface administrateur
+  // Login
+  if (!session) {
+    return (
+      <div className="admin-page">
+        <div className="admin-card">
+          <div className="admin-login-logo">KP</div>
+          <p className="admin-login-label">KENSCOFFPOST RADIO</p>
+          <h1>Administration</h1>
+          <p className="admin-login-description">
+            Connectez-vous pour gérer votre station.
+          </p>
+
+          <form onSubmit={login}>
+            <label>Adresse email</label>
+            <input
+              type="email"
+              placeholder="Adresse email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              required
+            />
+
+            <label>Mot de passe</label>
+            <input
+              type="password"
+              placeholder="Mot de passe"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              required
+            />
+
+            {authError && <p className="admin-auth-error">{authError}</p>}
+
+            <button type="submit" disabled={loggingIn}>
+              {loggingIn ? 'Connexion...' : 'Se connecter'}
+            </button>
+          </form>
+
+          <small>Espace réservé à l'administrateur autorisé.</small>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="admin-layout">
 
       <aside className="admin-sidebar">
-        <h2>KENSCOFFPOST</h2>
-        <p>RADIO ADMIN</p>
+        <div className="admin-brand">
+          <div className="admin-brand-icon">KP</div>
+          <div>
+            <h2>KENSCOFFPOST</h2>
+            <p>RADIO ADMIN</p>
+          </div>
+        </div>
 
-        {menu.map(item => (
-          <button
-            key={item}
-            className={section === item ? 'active' : ''}
-            onClick={() => changeSection(item)}
-          >
-            {item}
+        <div className="admin-menu-label">MENU PRINCIPAL</div>
+
+        <nav className="admin-menu">
+          {menu.map(item => (
+            <button
+              key={item.name}
+              className={section === item.name ? 'active' : ''}
+              onClick={() => changeSection(item.name)}
+            >
+              <span className="admin-menu-icon">{item.icon}</span>
+              {item.name}
+              {section === item.name && <span className="admin-menu-arrow">›</span>}
+            </button>
+          ))}
+        </nav>
+
+        <div className="admin-sidebar-bottom">
+          <div className="admin-account">
+            <div className="admin-avatar">A</div>
+            <div>
+              <strong>Administrateur</strong>
+              <small>Compte autorisé</small>
+            </div>
+          </div>
+
+          <button className="logout" onClick={logout}>
+            ↪ Déconnexion
           </button>
-        ))}
-
-        <button className="logout" onClick={logout}>
-          Déconnexion
-        </button>
+        </div>
       </aside>
 
       <main className="admin-main">
 
-        <h1>{section}</h1>
-        <p>Bienvenue dans votre espace d'administration.</p>
+        <header className="admin-topbar">
+          <div>
+            <p className="admin-breadcrumb">KENSCOFFPOST / ADMIN</p>
+            <h1>{section}</h1>
+          </div>
+
+          <div className="admin-topbar-right">
+            <span className="admin-online-dot" />
+            <span>Administration active</span>
+          </div>
+        </header>
 
         {/* DASHBOARD */}
         {section === 'Dashboard' && (
-          <div className="admin-stats">
+          <div className="admin-dashboard">
 
-            <div className="stat-card">
-              <h3>Émissions</h3>
-              <h2>{emissions.length}</h2>
+            <div className="admin-welcome">
+              <div>
+                <span className="admin-welcome-label">VOTRE ESPACE DE CONTRÔLE</span>
+                <h2>Bienvenue sur KenscoffPost Radio</h2>
+                <p>Gérez vos émissions, vos programmes et vos actualités depuis un seul espace.</p>
+              </div>
+
+              <div className="admin-welcome-symbol">♫</div>
             </div>
 
-            <div className="stat-card">
-              <h3>Programmes</h3>
-              <h2>0</h2>
+            <div className="admin-section-heading">
+              <div>
+                <h2>Vue d'ensemble</h2>
+                <p>État actuel de votre station</p>
+              </div>
+
+              <button
+                className="admin-refresh-button"
+                onClick={loadDashboardData}
+                disabled={dashboardLoading}
+              >
+                ↻ {dashboardLoading ? 'Chargement...' : 'Actualiser'}
+              </button>
             </div>
 
-            <div className="stat-card">
-              <h3>Actualités</h3>
-              <h2>{news.length}</h2>
+            <div className="admin-stats">
+
+              <div className="stat-card stat-red">
+                <div className="stat-card-top">
+                  <span>ÉMISSIONS</span>
+                  <span className="stat-icon">♫</span>
+                </div>
+                <h2>{dashboardLoading ? '—' : emissions.length}</h2>
+                <p>{publishedEmissions} émission(s) publiée(s)</p>
+              </div>
+
+              <div className="stat-card stat-dark">
+                <div className="stat-card-top">
+                  <span>ACTUALITÉS</span>
+                  <span className="stat-icon">▣</span>
+                </div>
+                <h2>{dashboardLoading ? '—' : news.length}</h2>
+                <p>{publishedNews} actualité(s) publiée(s)</p>
+              </div>
+
+              <div className="stat-card stat-light">
+                <div className="stat-card-top">
+                  <span>PROGRAMMES</span>
+                  <span className="stat-icon">▤</span>
+                </div>
+                <h2>—</h2>
+                <p>Section à développer</p>
+              </div>
+
             </div>
 
+            <div className="admin-dashboard-grid">
+
+              <div className="admin-panel">
+                <div className="admin-panel-heading">
+                  <div>
+                    <h2>Dernières émissions</h2>
+                    <p>Vos émissions récemment ajoutées</p>
+                  </div>
+                  <button onClick={() => changeSection('Émissions')}>Voir tout →</button>
+                </div>
+
+                {dashboardLoading ? (
+                  <p className="admin-empty">Chargement...</p>
+                ) : emissions.length === 0 ? (
+                  <p className="admin-empty">Aucune émission enregistrée.</p>
+                ) : (
+                  emissions.slice(0, 4).map(item => (
+                    <div className="admin-recent-item" key={item.id}>
+                      {item.image_url ? (
+                        <img src={item.image_url} alt={item.title} />
+                      ) : (
+                        <div className="admin-recent-placeholder">♫</div>
+                      )}
+
+                      <div className="admin-recent-info">
+                        <strong>{item.title}</strong>
+                        <small>{item.host || 'Animateur non renseigné'}</small>
+                      </div>
+
+                      <span className={item.published ? 'admin-status published' : 'admin-status draft'}>
+                        {item.published ? 'Publié' : 'Brouillon'}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="admin-panel admin-quick-panel">
+                <h2>Actions rapides</h2>
+                <p>Accédez rapidement aux outils de gestion.</p>
+
+                <button onClick={() => changeSection('Émissions')}>
+                  <span>♫</span>
+                  <div>
+                    <strong>Gérer les émissions</strong>
+                    <small>Ajouter ou modifier une émission</small>
+                  </div>
+                  <b>›</b>
+                </button>
+
+                <button onClick={() => changeSection('Actualités')}>
+                  <span>▣</span>
+                  <div>
+                    <strong>Publier une actualité</strong>
+                    <small>Partager les dernières nouvelles</small>
+                  </div>
+                  <b>›</b>
+                </button>
+
+                <button onClick={() => changeSection('Paramètres')}>
+                  <span>⚙</span>
+                  <div>
+                    <strong>Paramètres</strong>
+                    <small>Configuration de la station</small>
+                  </div>
+                  <b>›</b>
+                </button>
+              </div>
+
+            </div>
           </div>
         )}
 
         {/* ÉMISSIONS */}
         {section === 'Émissions' && (
-          <div className="news-manager">
+          <div className="news-manager admin-manager">
 
-            <h2>
-              {editingEmission ? 'Modifier une émission' : 'Ajouter une émission'}
-            </h2>
+            <div className="admin-panel">
+              <h2>{editingEmission ? 'Modifier une émission' : 'Ajouter une émission'}</h2>
+              <p className="admin-panel-description">Renseignez les informations de votre émission radio.</p>
 
-            <form onSubmit={saveEmission}>
+              <form onSubmit={saveEmission} className="admin-form">
 
-              <input
-                type="text"
-                placeholder="Nom de l'émission"
-                value={emissionTitle}
-                onChange={e => setEmissionTitle(e.target.value)}
-                required
-              />
-
-              <textarea
-                placeholder="Description de l'émission"
-                value={emissionDescription}
-                onChange={e => setEmissionDescription(e.target.value)}
-                rows={4}
-              />
-
-              <input
-                type="text"
-                placeholder="Nom de l'animateur"
-                value={emissionHost}
-                onChange={e => setEmissionHost(e.target.value)}
-              />
-
-              <input
-                type="text"
-                placeholder="Jour et heure de diffusion"
-                value={emissionSchedule}
-                onChange={e => setEmissionSchedule(e.target.value)}
-              />
-
-              <label style={{ display: 'block', marginTop: '15px' }}>
-                Photo de l'émission
-              </label>
-
-              <input
-                type="file"
-                accept="image/*"
-                onChange={e =>
-                  setEmissionImageFile(e.target.files?.[0] || null)
-                }
-              />
-
-              <small style={{ display: 'block', marginTop: '8px' }}>
-                Formats image acceptés. Taille maximale : 5 MB.
-              </small>
-
-              {emissionImagePreview && (
-                <div style={{ marginTop: '15px' }}>
-                  <p>Aperçu de la photo :</p>
-
-                  <img
-                    src={emissionImagePreview}
-                    alt="Aperçu émission"
-                    style={{
-                      display: 'block',
-                      width: '100%',
-                      maxWidth: '350px',
-                      height: '200px',
-                      objectFit: 'cover',
-                      borderRadius: '10px',
-                      marginTop: '10px'
-                    }}
-                  />
-
-                  <button
-                    type="button"
-                    style={{ marginTop: '10px' }}
-                    onClick={() => {
-                      setEmissionImageFile(null)
-                      setEmissionImageUrl('')
-                    }}
-                  >
-                    Retirer la photo
-                  </button>
-                </div>
-              )}
-
-              <label style={{ display: 'block', marginTop: '15px' }}>
+                <label>Nom de l'émission</label>
                 <input
-                  type="checkbox"
-                  checked={emissionPublished}
-                  onChange={e => setEmissionPublished(e.target.checked)}
+                  type="text"
+                  placeholder="Nom de l'émission"
+                  value={emissionTitle}
+                  onChange={e => setEmissionTitle(e.target.value)}
+                  required
                 />
-                {' '}Publier cette émission
-              </label>
 
-              {emissionError && (
-                <p style={{ color: 'red', marginTop: '12px' }}>
-                  {emissionError}
-                </p>
-              )}
+                <label>Description</label>
+                <textarea
+                  placeholder="Description de l'émission"
+                  value={emissionDescription}
+                  onChange={e => setEmissionDescription(e.target.value)}
+                  rows={4}
+                />
 
-              <button
-                type="submit"
-                disabled={uploadingEmission}
-                style={{ marginTop: '15px' }}
-              >
-                {uploadingEmission
-                  ? 'Enregistrement en cours...'
-                  : editingEmission
-                    ? 'Enregistrer les modifications'
-                    : 'Ajouter l’émission'}
-              </button>
+                <label>Nom de l'animateur</label>
+                <input
+                  type="text"
+                  placeholder="Nom de l'animateur"
+                  value={emissionHost}
+                  onChange={e => setEmissionHost(e.target.value)}
+                />
 
-              {editingEmission && (
-                <button
-                  type="button"
-                  onClick={resetEmissionForm}
-                  disabled={uploadingEmission}
-                  style={{ marginLeft: '10px' }}
-                >
-                  Annuler
-                </button>
-              )}
+                <label>Jour et heure de diffusion</label>
+                <input
+                  type="text"
+                  placeholder="Ex. Lundi à 18h00"
+                  value={emissionSchedule}
+                  onChange={e => setEmissionSchedule(e.target.value)}
+                />
 
-            </form>
+                <label>Photo de l'émission</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={e => setEmissionImageFile(e.target.files?.[0] || null)}
+                />
 
-            <hr style={{ margin: '30px 0' }} />
+                <small>Formats image acceptés. Taille maximale : 5 MB.</small>
 
-            <h2>Liste des émissions</h2>
-
-            <button
-              onClick={loadEmissions}
-              disabled={loadingEmissions}
-            >
-              {loadingEmissions ? 'Chargement...' : 'Actualiser'}
-            </button>
-
-            {emissions.map(item => (
-              <article
-                key={item.id}
-                style={{
-                  padding: '15px',
-                  marginTop: '15px',
-                  border: '1px solid #ddd',
-                  borderRadius: '10px'
-                }}
-              >
-                {item.image_url && (
-                  <img
-                    src={item.image_url}
-                    alt={item.title || 'Photo émission'}
-                    style={{
-                      display: 'block',
-                      width: '100%',
-                      maxWidth: '300px',
-                      height: '170px',
-                      objectFit: 'cover',
-                      borderRadius: '8px',
-                      marginBottom: '12px'
-                    }}
-                  />
+                {emissionImagePreview && (
+                  <div className="admin-image-preview">
+                    <img src={emissionImagePreview} alt="Aperçu émission" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmissionImageFile(null)
+                        setEmissionImageUrl('')
+                      }}
+                    >
+                      Retirer la photo
+                    </button>
+                  </div>
                 )}
 
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-                <p>Animateur : {item.host}</p>
-                <p>Diffusion : {item.schedule}</p>
-                <p>Statut : {item.published ? 'Publié' : 'Non publié'}</p>
+                <label className="admin-checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={emissionPublished}
+                    onChange={e => setEmissionPublished(e.target.checked)}
+                  />
+                  Publier cette émission
+                </label>
 
-                <button
-                  type="button"
-                  onClick={() => editEmission(item)}
-                >
-                  Modifier
+                {emissionError && <p className="admin-form-error">{emissionError}</p>}
+
+                <div className="admin-form-actions">
+                  <button type="submit" disabled={uploadingEmission}>
+                    {uploadingEmission
+                      ? 'Enregistrement...'
+                      : editingEmission
+                        ? 'Enregistrer les modifications'
+                        : 'Ajouter l’émission'}
+                  </button>
+
+                  {editingEmission && (
+                    <button type="button" className="admin-cancel-button" onClick={resetEmissionForm}>
+                      Annuler
+                    </button>
+                  )}
+                </div>
+              </form>
+            </div>
+
+            <div className="admin-panel admin-list-panel">
+              <div className="admin-panel-heading">
+                <div>
+                  <h2>Liste des émissions</h2>
+                  <p>{emissions.length} émission(s) enregistrée(s)</p>
+                </div>
+                <button onClick={loadEmissions} disabled={loadingEmissions}>
+                  {loadingEmissions ? 'Chargement...' : '↻ Actualiser'}
                 </button>
+              </div>
 
-                <button
-                  type="button"
-                  onClick={() => deleteEmission(item.id)}
-                  style={{ marginLeft: '10px' }}
-                >
-                  Supprimer
-                </button>
-              </article>
-            ))}
+              {emissions.map(item => (
+                <article className="admin-emission-item" key={item.id}>
+                  {item.image_url && <img src={item.image_url} alt={item.title} />}
 
-            {!loadingEmissions && emissions.length === 0 && (
-              <p>Pa gen emisyon ki anrejistre pou kounye a.</p>
-            )}
+                  <div className="admin-emission-info">
+                    <h3>{item.title}</h3>
+                    <p>{item.description}</p>
+                    <small>Animateur : {item.host || 'Non renseigné'}</small>
+                    <small>Diffusion : {item.schedule || 'Non renseignée'}</small>
+                    <span className={item.published ? 'admin-status published' : 'admin-status draft'}>
+                      {item.published ? 'Publié' : 'Non publié'}
+                    </span>
+                  </div>
 
+                  <div className="admin-item-actions">
+                    <button onClick={() => editEmission(item)}>Modifier</button>
+                    <button className="admin-delete-button" onClick={() => deleteEmission(item.id)}>Supprimer</button>
+                  </div>
+                </article>
+              ))}
+
+              {!loadingEmissions && emissions.length === 0 && (
+                <p className="admin-empty">Pa gen emisyon ki anrejistre pou kounye a.</p>
+              )}
+            </div>
           </div>
         )}
 
         {/* PROGRAMMES */}
         {section === 'Programmes' && (
-          <div>
+          <div className="admin-panel">
             <h2>Gestion des programmes radio</h2>
-            <p>Cette section sera développée dans la prochaine étape.</p>
+            <p className="admin-panel-description">
+              Cette section sera développée dans une prochaine étape.
+            </p>
           </div>
         )}
 
         {/* ACTUALITÉS */}
         {section === 'Actualités' && (
-          <div className="news-manager">
+          <div className="news-manager admin-manager">
 
-            <h2>Publier une actualité</h2>
+            <div className="admin-panel">
+              <h2>Publier une actualité</h2>
+              <p className="admin-panel-description">Partagez les nouvelles de KenscoffPost Radio.</p>
 
-            <form onSubmit={addNews}>
+              <form onSubmit={addNews} className="admin-form">
+                <label>Titre de l'actualité</label>
+                <input
+                  type="text"
+                  placeholder="Titre de l'actualité"
+                  value={title}
+                  onChange={e => setTitle(e.target.value)}
+                  required
+                />
 
-              <input
-                type="text"
-                placeholder="Titre de l'actualité"
-                value={title}
-                onChange={e => setTitle(e.target.value)}
-                required
-              />
+                <label>Contenu de l'actualité</label>
+                <textarea
+                  placeholder="Contenu de l'actualité"
+                  value={body}
+                  onChange={e => setBody(e.target.value)}
+                  required
+                  rows={6}
+                />
 
-              <textarea
-                placeholder="Contenu de l'actualité"
-                value={body}
-                onChange={e => setBody(e.target.value)}
-                required
-                rows={6}
-              />
+                <label>Choisir une photo</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={e => setImageFile(e.target.files?.[0] || null)}
+                  required
+                />
 
-              <label>Choisir une photo</label>
+                {imageFile && <p className="admin-file-name">Photo sélectionnée : {imageFile.name}</p>}
 
-              <input
-                type="file"
-                accept="image/*"
-                onChange={e =>
-                  setImageFile(e.target.files?.[0] || null)
-                }
-                required
-              />
+                {errorMessage && <p className="admin-form-error">{errorMessage}</p>}
 
-              {imageFile && (
-                <p>Photo sélectionnée : {imageFile.name}</p>
-              )}
-
-              <button type="submit" disabled={uploading}>
-                {uploading
-                  ? 'Publication en cours...'
-                  : 'Publier l’actualité'}
-              </button>
-
-            </form>
-
-            {errorMessage && (
-              <p style={{ color: 'red', marginTop: '15px' }}>
-                {errorMessage}
-              </p>
-            )}
-
-            <hr style={{ margin: '30px 0' }} />
-
-            <h2>Actualités enregistrées</h2>
-
-            <button onClick={loadNews} disabled={loadingNews}>
-              {loadingNews ? 'Chargement...' : 'Actualiser la liste'}
-            </button>
-
-            {loadingNews && <p>Chargement des actualités...</p>}
-
-            {!loadingNews && news.length === 0 && (
-              <p>Aucune actualité enregistrée.</p>
-            )}
-
-            <div className="news-list">
-
-              {news.map(item => (
-                <article
-                  key={item.id}
-                  style={{
-                    marginTop: '20px',
-                    padding: '15px',
-                    border: '1px solid #ddd',
-                    borderRadius: '10px'
-                  }}
-                >
-
-                  <h3>{item.title}</h3>
-
-                  <p>{item.body}</p>
-
-                  {item.image_url && (
-                    <img
-                      src={item.image_url}
-                      alt={item.title || 'Photo actualité'}
-                      style={{
-                        display: 'block',
-                        width: '100%',
-                        maxWidth: '500px',
-                        height: '280px',
-                        objectFit: 'cover',
-                        borderRadius: '10px',
-                        marginTop: '12px'
-                      }}
-                    />
-                  )}
-
-                  <p>
-                    Statut : {item.published ? 'Publié' : 'Non publié'}
-                  </p>
-
-                  {item.created_at && (
-                    <small>
-                      {new Date(item.created_at).toLocaleString()}
-                    </small>
-                  )}
-
-                </article>
-              ))}
-
+                <button type="submit" disabled={uploading}>
+                  {uploading ? 'Publication en cours...' : 'Publier l’actualité'}
+                </button>
+              </form>
             </div>
 
+            <div className="admin-panel admin-list-panel">
+              <div className="admin-panel-heading">
+                <div>
+                  <h2>Actualités enregistrées</h2>
+                  <p>{news.length} actualité(s) enregistrée(s)</p>
+                </div>
+                <button onClick={loadNews} disabled={loadingNews}>
+                  {loadingNews ? 'Chargement...' : '↻ Actualiser'}
+                </button>
+              </div>
+
+              {loadingNews && <p className="admin-empty">Chargement des actualités...</p>}
+
+              {!loadingNews && news.length === 0 && (
+                <p className="admin-empty">Aucune actualité enregistrée.</p>
+              )}
+
+              <div className="news-list">
+                {news.map(item => (
+                  <article key={item.id} className="admin-news-item">
+                    {item.image_url && <img src={item.image_url} alt={item.title} />}
+
+                    <div>
+                      <h3>{item.title}</h3>
+                      <p>{item.body}</p>
+                      <span className={item.published ? 'admin-status published' : 'admin-status draft'}>
+                        {item.published ? 'Publié' : 'Non publié'}
+                      </span>
+                      {item.created_at && (
+                        <small>{new Date(item.created_at).toLocaleString()}</small>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
         {/* PARAMÈTRES */}
         {section === 'Paramètres' && (
-          <div>
+          <div className="admin-panel">
             <h2>Paramètres de KenscoffPost Radio</h2>
-            <p>Les paramètres seront développés dans une prochaine étape.</p>
+            <p className="admin-panel-description">
+              Les paramètres seront développés dans une prochaine étape.
+            </p>
           </div>
         )}
+
+        <footer className="admin-footer">
+          <span>KENSCOFFPOST RADIO</span>
+          <span>Administration · Espace sécurisé</span>
+        </footer>
 
       </main>
     </div>
