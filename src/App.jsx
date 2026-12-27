@@ -1,0 +1,213 @@
+
+import './App.css'
+import { useState, useEffect } from 'react'
+import { supabase } from './supabaseClient'
+import Admin from './Admin'
+
+function App() {
+  const [page, setPage] = useState('Home')
+  const [news, setNews] = useState([])
+  const [loadingNews, setLoadingNews] = useState(false)
+  const [newsError, setNewsError] = useState('')
+
+  const pages = ['Home', 'About Us', 'Programs', 'News', 'Contact', 'Admin']
+
+  async function loadNews() {
+    setLoadingNews(true)
+    setNewsError('')
+
+    const { data, error } = await supabase
+      .from('news')
+      .select('*')
+      .eq('published', true)
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      setNewsError(error.message)
+    } else {
+      setNews(data || [])
+    }
+
+    setLoadingNews(false)
+  }
+
+  useEffect(() => {
+    if (page === 'News') {
+      loadNews()
+    }
+  }, [page])
+
+  useEffect(() => {
+    if (page !== 'Home') return
+
+    const script = document.createElement('script')
+    script.src = 'https://cdn.cloud.caster.fm/widgets/embed.js'
+    script.async = true
+
+    document.body.appendChild(script)
+
+    return () => {
+      script.remove()
+    }
+  }, [page])
+
+  return (
+    <div className="app">
+      <header className="header">
+        <h2><span>K</span>EN​SCOFFPOST RADIO</h2>
+
+        <nav>
+          {pages.map(item => (
+            <button
+              key={item}
+              className={page === item ? 'active' : ''}
+              onClick={() => setPage(item)}
+            >
+              {item}
+            </button>
+          ))}
+        </nav>
+
+        <button className="live">● LIVE RADIO</button>
+      </header>
+
+      {page === 'Home' && (
+        <main className="hero">
+          <p className="eyebrow">YOUR VOICE • YOUR COMMUNITY</p>
+          <h1>THE SOUND OF<br /><span>KEN​SCOFF</span></h1>
+          <p className="description">
+            News, music, culture and conversations.
+            Stay connected with your community.
+          </p>
+
+          <div className="player">
+            <div className="onair">● LIVE RADIO</div>
+            <h2>KenscoffPost Radio</h2>
+            <p>Tout Ansanm</p>
+
+            <div
+              className="cstrEmbed"
+              data-type="newStreamPlayer"
+              data-publicToken="4f6d18aa-2873-4aef-be88-52b830f6abad"
+              data-theme="light"
+              data-color="EF280B"
+              data-channelId=""
+              data-rendered="false"
+            >
+              <a href="https://www.caster.fm">Shoutcast Hosting</a>
+              <a href="https://www.caster.fm">Stream Hosting</a>
+              <a href="https://www.caster.fm">Radio Server Hosting</a>
+            </div>
+
+            <small>24/7 RADIO • LIVE</small>
+          </div>
+        </main>
+      )}
+
+      {page === 'About Us' && (
+        <main className="content">
+          <p className="eyebrow">WHO WE ARE</p>
+          <h1>ABOUT <span>US</span></h1>
+          <p>
+            KenscoffPost Radio is a community radio platform
+            dedicated to information, culture, music and
+            conversations in French and Haitian Creole.
+          </p>
+        </main>
+      )}
+
+      {page === 'Programs' && (
+        <main className="content">
+          <p className="eyebrow">OUR BROADCASTS</p>
+          <h1>OUR <span>PROGRAMS</span></h1>
+          <div className="info-card">
+            <h2>Tout Ansanm</h2>
+            <p>Information, discussions, music and community life.</p>
+            <small>French • Haitian Creole</small>
+          </div>
+        </main>
+      )}
+
+      {page === 'News' && (
+        <main className="content">
+          <p className="eyebrow">STAY INFORMED</p>
+          <h1>LATEST <span>NEWS</span></h1>
+          <p>News and updates from Kenscoff and beyond.</p>
+
+          <button onClick={loadNews} disabled={loadingNews}>
+            {loadingNews ? 'Loading...' : 'Refresh News'}
+          </button>
+
+          {loadingNews && <p>Loading news...</p>}
+
+          {newsError && (
+            <p style={{ color: 'red' }}>{newsError}</p>
+          )}
+
+          {!loadingNews && !newsError && news.length === 0 && (
+            <p>No news published yet.</p>
+          )}
+
+          <div className="news-list">
+            {news.map(item => (
+              <article
+                key={item.id}
+                style={{
+                  margin: '25px 0',
+                  padding: '20px',
+                  border: '1px solid #ddd',
+                  borderRadius: '12px',
+                  textAlign: 'left'
+                }}
+              >
+                {item.image_url && (
+                  <img
+                    src={item.image_url}
+                    alt={item.title || 'News photo'}
+                    style={{
+                      display: 'block',
+                      width: '100%',
+                      maxWidth: '650px',
+                      height: '320px',
+                      objectFit: 'cover',
+                      borderRadius: '10px',
+                      marginBottom: '15px'
+                    }}
+                  />
+                )}
+
+                <h2>{item.title}</h2>
+                <p style={{ whiteSpace: 'pre-wrap' }}>{item.body}</p>
+
+                {item.created_at && (
+                  <small>
+                    {new Date(item.created_at).toLocaleString()}
+                  </small>
+                )}
+              </article>
+            ))}
+          </div>
+        </main>
+      )}
+
+      {page === 'Contact' && (
+        <main className="content">
+          <p className="eyebrow">GET IN TOUCH</p>
+          <h1>CONTACT <span>US</span></h1>
+          <p>Have a question or want to work with us?</p>
+          <p>Email: kenscoffpost@gmail.com</p>
+        </main>
+      )}
+
+      {page === 'Admin' && <Admin />}
+
+      <footer>
+        <p>KENSCOFFPOST RADIO</p>
+        <small>Information • Culture • Community</small>
+        <p>© 2026 KenscoffPost Radio</p>
+      </footer>
+    </div>
+  )
+}
+
+export default App

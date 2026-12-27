@@ -1,0 +1,312 @@
+
+import { useState } from 'react'
+import { supabase } from './supabaseClient'
+
+export default function Admin() {
+  const [section, setSection] = useState('Dashboard')
+  const [news, setNews] = useState([])
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [imageFile, setImageFile] = useState(null)
+  const [uploading, setUploading] = useState(false)
+  const [loadingNews, setLoadingNews] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+
+  const menu = [
+    'Dashboard',
+    'Émissions',
+    'Programmes',
+    'Actualités',
+    'Paramètres'
+  ]
+
+  async function loadNews() {
+    setLoadingNews(true)
+    setErrorMessage('')
+
+    const { data, error } = await supabase
+      .from('news')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    setLoadingNews(false)
+
+    if (error) {
+      setErrorMessage(error.message)
+      return
+    }
+
+    setNews(data || [])
+  }
+
+  async function addNews(e) {
+    e.preventDefault()
+    setErrorMessage('')
+
+    if (!title.trim() || !body.trim() || !imageFile) {
+      setErrorMessage('Tanpri ranpli tout chan yo epi chwazi yon foto.')
+      return
+    }
+
+    if (!imageFile.type.startsWith('image/')) {
+      setErrorMessage('Fichye a dwe yon imaj.')
+      return
+    }
+
+    setUploading(true)
+
+    try {
+      const fileExt = imageFile.name.split('.').pop()
+      const fileName = `${Date.now()}-${Math.random()
+        .toString(36).slice(2)}.${fileExt}`
+
+      const { error: uploadError } = await supabase.storage
+        .from('news-images')
+        .upload(fileName, imageFile)
+
+      if (uploadError) {
+        throw uploadError
+      }
+
+      const { data: publicUrlData } = supabase.storage
+        .from('news-images')
+        .getPublicUrl(fileName)
+
+      const imageUrl = publicUrlData.publicUrl
+
+      const { error: insertError } = await supabase
+        .from('news')
+        .insert([
+          {
+            title: title.trim(),
+            body: body.trim(),
+            image_url: imageUrl,
+            published: true
+          }
+        ])
+
+      if (insertError) {
+        throw insertError
+      }
+
+      setTitle('')
+      setBody('')
+      setImageFile(null)
+
+      await loadNews()
+
+      alert('Actualité publiée avec succès !')
+    } catch (error) {
+      setErrorMessage(error.message || 'Une erreur est survenue.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  async function logout() {
+    const { error } = await supabase.auth.signOut()
+
+    if (error) {
+      alert(error.message)
+      return
+    }
+
+    window.location.reload()
+  }
+
+  function changeSection(item) {
+    setSection(item)
+
+    if (item === 'Actualités') {
+      loadNews()
+    }
+  }
+
+  return (
+    <div className="admin-layout">
+
+      <aside className="admin-sidebar">
+        <h2>KENSCOFFPOST</h2>
+        <p>RADIO ADMIN</p>
+
+        {menu.map(item => (
+          <button
+            key={item}
+            className={section === item ? 'active' : ''}
+            onClick={() => changeSection(item)}
+          >
+            {item}
+          </button>
+        ))}
+
+        <button className="logout" onClick={logout}>
+          Déconnexion
+        </button>
+      </aside>
+
+      <main className="admin-main">
+
+        <h1>{section}</h1>
+        <p>Bienvenue dans votre espace d'administration.</p>
+
+        {section === 'Dashboard' && (
+          <div className="admin-stats">
+
+            <div className="stat-card">
+              <h3>Émissions</h3>
+              <h2>0</h2>
+            </div>
+
+            <div className="stat-card">
+              <h3>Programmes</h3>
+              <h2>0</h2>
+            </div>
+
+            <div className="stat-card">
+              <h3>Actualités</h3>
+              <h2>{news.length}</h2>
+            </div>
+
+          </div>
+        )}
+
+        {section === 'Émissions' && (
+          <div>
+            <h2>Gestion des émissions</h2>
+            <p>Cette section sera développée dans la prochaine étape.</p>
+          </div>
+        )}
+
+        {section === 'Programmes' && (
+          <div>
+            <h2>Gestion des programmes radio</h2>
+            <p>Cette section sera développée dans la prochaine étape.</p>
+          </div>
+        )}
+
+        {section === 'Actualités' && (
+          <div className="news-manager">
+
+            <h2>Publier une actualité</h2>
+
+            <form onSubmit={addNews}>
+
+              <input
+                type="text"
+                placeholder="Titre de l'actualité"
+                value={title}
+                onChange={e => setTitle(e.target.value)}
+                required
+              />
+
+              <textarea
+                placeholder="Contenu de l'actualité"
+                value={body}
+                onChange={e => setBody(e.target.value)}
+                required
+                rows={6}
+              />
+
+              <label>Choisir une photo</label>
+
+              <input
+                type="file"
+                accept="image/*"
+                onChange={e =>
+                  setImageFile(e.target.files?.[0] || null)
+                }
+                required
+              />
+
+              {imageFile && (
+                <p>Photo sélectionnée : {imageFile.name}</p>
+              )}
+
+              <button type="submit" disabled={uploading}>
+                {uploading ? 'Publication en cours...' : 'Publier l’actualité'}
+              </button>
+
+            </form>
+
+            {errorMessage && (
+              <p style={{ color: 'red', marginTop: '15px' }}>
+                {errorMessage}
+              </p>
+            )}
+
+            <hr />
+
+            <h2>Actualités enregistrées</h2>
+
+            <button onClick={loadNews} disabled={loadingNews}>
+              {loadingNews ? 'Chargement...' : 'Actualiser la liste'}
+            </button>
+
+            {loadingNews && <p>Chargement des actualités...</p>}
+
+            {!loadingNews && news.length === 0 && (
+              <p>Aucune actualité enregistrée.</p>
+            )}
+
+            <div className="news-list">
+
+              {news.map(item => (
+                <article
+                  key={item.id}
+                  style={{
+                    marginTop: '20px',
+                    padding: '15px',
+                    border: '1px solid #ddd',
+                    borderRadius: '10px'
+                  }}
+                >
+
+                  <h3>{item.title}</h3>
+
+                  <p>{item.body}</p>
+
+                  {item.image_url && (
+                    <img
+                      src={item.image_url}
+                      alt={item.title || 'Photo actualité'}
+                      style={{
+                        display: 'block',
+                        width: '100%',
+                        maxWidth: '500px',
+                        height: '280px',
+                        objectFit: 'cover',
+                        borderRadius: '10px',
+                        marginTop: '12px'
+                      }}
+                    />
+                  )}
+
+                  <p>
+                    Statut : {item.published ? 'Publié' : 'Non publié'}
+                  </p>
+
+                  {item.created_at && (
+                    <small>
+                      {new Date(item.created_at).toLocaleString()}
+                    </small>
+                  )}
+
+                </article>
+              ))}
+
+            </div>
+
+          </div>
+        )}
+
+        {section === 'Paramètres' && (
+          <div>
+            <h2>Paramètres de KenscoffPost Radio</h2>
+            <p>Les paramètres seront développés dans une prochaine étape.</p>
+          </div>
+        )}
+
+      </main>
+    </div>
+  )
+}
