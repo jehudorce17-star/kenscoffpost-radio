@@ -169,52 +169,49 @@ function App() {
               <p>No programs published yet.</p>
             )}
 
-          <div className="news-list">
-            {emissions.map(item => (
-              <article
-                key={item.id}
-                style={{
-                  margin: '25px 0',
-                  padding: '20px',
-                  border: '1px solid #ddd',
-                  borderRadius: '12px',
-                  textAlign: 'left'
-                }}
-              >
-                {item.image_url && (
-                  <img
-                    src={item.image_url}
-                    alt={item.title || 'Program photo'}
-                    style={{
-                      display: 'block',
-                      width: '100%',
-                      maxWidth: '650px',
-                      height: '320px',
-                      objectFit: 'cover',
-                      borderRadius: '10px',
-                      marginBottom: '15px'
-                    }}
-                  />
-                )}
+          
+<div className="programs-grid">
+  {emissions.map(item => (
+    <article className="program-card" key={item.id}>
+      {item.image_url ? (
+        <img
+          className="program-image"
+          src={item.image_url}
+          alt={item.title || 'Program photo'}
+        />
+      ) : (
+        <div className="program-image-placeholder">
+          <span>♫</span>
+        </div>
+      )}
 
-                <h2>{item.title}</h2>
+      <div className="program-card-content">
+        <h2>{item.title}</h2>
 
-                {item.description && (
-                  <p style={{ whiteSpace: 'pre-wrap' }}>
-                    {item.description}
-                  </p>
-                )}
+        {item.description && (
+          <p className="program-description">
+            {item.description}
+          </p>
+        )}
 
-                {item.host && (
-                  <p><strong>Host:</strong> {item.host}</p>
-                )}
+        <div className="program-meta">
+          {item.host && (
+            <p>
+              <strong>HOST:</strong> {item.host}
+            </p>
+          )}
 
-                {item.schedule && (
-                  <p><strong>Schedule:</strong> {item.schedule}</p>
-                )}
-              </article>
-            ))}
-          </div>
+          {item.schedule && (
+            <p>
+              <strong>SCHEDULE:</strong> {item.schedule}
+            </p>
+          )}
+        </div>
+      </div>
+    </article>
+  ))}
+</div>
+
         </main>
       )}
 
