@@ -13,6 +13,14 @@ export default function Admin() {
   const [loggingIn, setLoggingIn] = useState(false)
   const [section, setSection] = useState('Dashboard')
   const [news, setNews] = useState([])
+    const [emissions, setEmissions] = useState([])
+  const [emissionTitle, setEmissionTitle] = useState('')
+  const [emissionDescription, setEmissionDescription] = useState('')
+  const [emissionHost, setEmissionHost] = useState('')
+  const [emissionSchedule, setEmissionSchedule] = useState('')
+  const [editingEmission, setEditingEmission] = useState(null)
+  const [emissionPublished, setEmissionPublished] = useState(false)
+  const [loadingEmissions, setLoadingEmissions] = useState(false)
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [imageFile, setImageFile] = useState(null)
@@ -93,8 +101,102 @@ export default function Admin() {
     'Actualités',
     'Paramètres'
   ]
+  async function loadEmissions() {
+    setLoadingEmissions(true)
 
+    const { data, error } = await supabase
+      .from('emissions')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    setLoadingEmissions(false)
+
+    if (error) {
+      alert(error.message)
+      return
+    }
+
+    setEmissions(data || [])
+  } 
+    async function saveEmission(e) {
+      
+    e.preventDefault()
+    const emissionData = {
+      title: emissionTitle.trim(),
+      description: emissionDescription.trim(),
+      host: emissionHost.trim(),
+      schedule: emissionSchedule.trim(),
+      published: emissionPublished
+    }
+
+    if (!emissionData.title) {
+      alert('Tanpri antre non emisyon an.')
+      return
+    }
+
+    let result
+
+    if (editingEmission) {
+      result = await supabase
+        .from('emissions')
+        .update(emissionData)
+        .eq('id', editingEmission)
+    } else {
+      result = await supabase
+        .from('emissions')
+        .insert([emissionData])
+    }
+
+    if (result.error) {
+      alert(result.error.message)
+      return
+    }
+
+    setEmissionTitle('')
+    setEmissionDescription('')
+    setEmissionHost('')
+    setEmissionSchedule('')
+    setEmissionPublished(false)
+    setEditingEmission(null)
+
+    await loadEmissions()
+
+    alert('Emisyon an anrejistre avèk siksè!')
+  }
   async function loadNews() {
+      async function deleteEmission(id) {
+    const confirmDelete = window.confirm(
+      'Èske ou vle efase emisyon sa a?'
+    )
+
+    if (!confirmDelete) return
+
+    const { error } = await supabase
+      .from('emissions')
+      .delete()
+      .eq('id', id)
+
+    if (error) {
+      alert(error.message)
+      return
+    }
+
+    await loadEmissions()
+    alert('Emisyon an efase avèk siksè!')
+  } 
+    function editEmission(item) {
+    setEditingEmission(item.id)
+    setEmissionTitle(item.title || '')
+    setEmissionDescription(item.description || '')
+    setEmissionHost(item.host || '')
+    setEmissionSchedule(item.schedule || '')
+    setEmissionPublished(item.published || false)
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    })
+  }
     setLoadingNews(true)
     setErrorMessage('')
 
@@ -111,7 +213,8 @@ export default function Admin() {
     }
 
     setNews(data || [])
-  }
+  }  }
+  async function loadNews() {
 
   async function addNews(e) {
     e.preventDefault()
@@ -188,11 +291,15 @@ export default function Admin() {
     window.location.reload()
   }
 
-  function changeSection(item) {
+    function changeSection(item) {
     setSection(item)
 
     if (item === 'Actualités') {
       loadNews()
+    }
+
+    if (item === 'Émissions') {
+      loadEmissions()
     }
   }
 
@@ -290,11 +397,101 @@ export default function Admin() {
         )}
 
         {section === 'Émissions' && (
-          <div>
-            <h2>Gestion des émissions</h2>
-            <p>Cette section sera développée dans la prochaine étape.</p>
-          </div>
-        )}
+  <div className="news-manager">
+    <h2>{editingEmission ? 'Modifier une émission' : 'Ajouter une émission'}</h2>
+
+    <form onSubmit={saveEmission}>
+      <input
+        type="text"
+        placeholder="Nom de l'émission"
+        value={emissionTitle}
+        onChange={e => setEmissionTitle(e.target.value)}
+        required
+      />
+
+      <textarea
+        placeholder="Description de l'émission"
+        value={emissionDescription}
+        onChange={e => setEmissionDescription(e.target.value)}
+        rows={4}
+      />
+
+      <input
+        type="text"
+        placeholder="Nom de l'animateur"
+        value={emissionHost}
+        onChange={e => setEmissionHost(e.target.value)}
+      />
+
+      <input
+        type="text"
+        placeholder="Jour et heure de diffusion"
+        value={emissionSchedule}
+        onChange={e => setEmissionSchedule(e.target.value)}
+      />
+
+      <label>
+        <input
+          type="checkbox"
+          checked={emissionPublished}
+          onChange={e => setEmissionPublished(e.target.checked)}
+        />
+        Publier cette émission
+      </label>
+
+      <button type="submit">
+        {editingEmission ? 'Enregistrer les modifications' : 'Ajouter l’émission'}
+      </button>
+
+      {editingEmission && (
+        <button
+          type="button"
+          onClick={() => {
+            setEditingEmission(null)
+            setEmissionTitle('')
+            setEmissionDescription('')
+            setEmissionHost('')
+            setEmissionSchedule('')
+            setEmissionPublished(false)
+          }}
+        >
+          Annuler
+        </button>
+      )}
+    </form>
+
+    <hr />
+
+    <h2>Liste des émissions</h2>
+
+    <button onClick={loadEmissions} disabled={loadingEmissions}>
+      {loadingEmissions ? 'Chargement...' : 'Actualiser'}
+    </button>
+
+    {emissions.map(item => (
+      <article key={item.id} style={{
+        padding: '15px',
+        marginTop: '15px',
+        border: '1px solid #ddd',
+        borderRadius: '10px'
+      }}>
+        <h3>{item.title}</h3>
+        <p>{item.description}</p>
+        <p>Animateur : {item.host}</p>
+        <p>Diffusion : {item.schedule}</p>
+        <p>Statut : {item.published ? 'Publié' : 'Non publié'}</p>
+
+        <button type="button" onClick={() => editEmission(item)}>
+          Modifier
+        </button>
+
+        <button type="button" onClick={() => deleteEmission(item.id)}>
+          Supprimer
+        </button>
+      </article>
+    ))}
+  </div>
+)}
 
         {section === 'Programmes' && (
           <div>
