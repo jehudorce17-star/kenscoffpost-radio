@@ -1,8 +1,16 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase } from './supabaseClient'
 
 export default function Admin() {
+    const ADMIN_EMAIL = 'jehudorce17@gmail.com'
+
+  const [session, setSession] = useState(null)
+  const [checkingAuth, setCheckingAuth] = useState(true)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [authError, setAuthError] = useState('')
+  const [loggingIn, setLoggingIn] = useState(false)
   const [section, setSection] = useState('Dashboard')
   const [news, setNews] = useState([])
   const [title, setTitle] = useState('')
@@ -11,7 +19,73 @@ export default function Admin() {
   const [uploading, setUploading] = useState(false)
   const [loadingNews, setLoadingNews] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  useEffect(() => {
+    let mounted = true
 
+    async function checkSession() {
+      const { data } = await supabase.auth.getSession()
+
+      if (!mounted) return
+
+      const currentSession = data.session
+
+      if (
+        currentSession?.user?.email?.toLowerCase() ===
+        ADMIN_EMAIL.toLowerCase()
+      ) {
+        setSession(currentSession)
+      } else {
+        setSession(null)
+      }
+
+      setCheckingAuth(false)
+    }
+
+    checkSession()
+
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      if (
+        newSession?.user?.email?.toLowerCase() ===
+        ADMIN_EMAIL.toLowerCase()
+      ) {
+        setSession(newSession)
+      } else {
+        setSession(null)
+      }
+    })
+
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  async function login(e) {
+    e.preventDefault()
+    setAuthError('')
+    setLoggingIn(true)
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password
+    })
+
+    if (error) {
+      setAuthError('Imèl oswa modpas la pa kòrèk.')
+    } else if (
+      data.user?.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()
+    ) {
+      await supabase.auth.signOut()
+      setAuthError('Ou pa otorize pou antre nan administrasyon an.')
+    } else {
+      setSession(data.session)
+      setPassword('')
+    }
+
+    setLoggingIn(false)
+  }
   const menu = [
     'Dashboard',
     'Émissions',
@@ -120,6 +194,51 @@ export default function Admin() {
     if (item === 'Actualités') {
       loadNews()
     }
+  }
+
+    if (checkingAuth) {
+    return <div style={{ padding: '40px' }}>Vérification...</div>
+  }
+
+  if (!session) {
+    return (
+      <div style={{
+        maxWidth: '420px',
+        margin: '80px auto',
+        padding: '30px',
+        border: '1px solid #ddd',
+        borderRadius: '12px'
+      }}>
+        <h1>KenscoffPost Radio</h1>
+        <h2>Admin Login</h2>
+
+        <form onSubmit={login}>
+          <input
+            type="email"
+            placeholder="Adresse email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            required
+          />
+
+          <input
+            type="password"
+            placeholder="Mot de passe"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            required
+          />
+
+          {authError && (
+            <p style={{ color: 'red' }}>{authError}</p>
+          )}
+
+          <button type="submit" disabled={loggingIn}>
+            {loggingIn ? 'Connexion...' : 'Se connecter'}
+          </button>
+        </form>
+      </div>
+    )
   }
 
   return (
