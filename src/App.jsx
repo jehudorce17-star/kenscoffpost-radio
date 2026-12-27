@@ -4,6 +4,36 @@ import { useState, useEffect } from 'react'
 import { supabase } from './supabaseClient'
 import Admin from './Admin'
 
+function SocialIcon({ platform }) {
+  if (platform === 'youtube') {
+    return (
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+        <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" />
+      </svg>
+    )
+  }
+
+  if (platform === 'facebook') {
+    return (
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+        <path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.3c0-3 1.8-4.7 4.5-4.7 1.3 0 2.6.2 2.6.2v2.9h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12Z" />
+      </svg>
+    )
+  }
+
+  if (platform === 'instagram') {
+    return (
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="18" cy="6" r="1" fill="currentColor" stroke="none" />
+      </svg>
+    )
+  }
+
+  return null
+}
+
 function App() {
   const [page, setPage] = useState('Home')
 
@@ -15,7 +45,37 @@ function App() {
   const [loadingEmissions, setLoadingEmissions] = useState(false)
   const [emissionsError, setEmissionsError] = useState('')
 
+  const [siteSettings, setSiteSettings] = useState({
+    about_title: 'À propos de KenscoffPost Radio',
+    about_text: '',
+    mission: '',
+    vision: '',
+    email: 'kenscoffcity@gmail.com',
+    phone: '',
+    website: 'https://kenscoffpost-radio.vercel.app',
+    youtube: '',
+    facebook: '',
+    instagram: ''
+  })
+
   const pages = ['Home', 'About Us', 'Programs', 'News', 'Contact', 'Admin']
+
+  async function loadSiteSettings() {
+    const { data, error } = await supabase
+      .from('site_settings')
+      .select('*')
+      .eq('id', 1)
+      .maybeSingle()
+
+    if (error) {
+      console.error('Settings error:', error.message)
+      return
+    }
+
+    if (data) {
+      setSiteSettings(prev => ({ ...prev, ...data }))
+    }
+  }
 
   async function loadNews() {
     setLoadingNews(true)
@@ -55,6 +115,17 @@ function App() {
     setLoadingEmissions(false)
   }
 
+  function makeExternalLink(url) {
+    if (!url) return ''
+    const value = url.trim()
+    if (!value) return ''
+    return /^https?:\/\//i.test(value) ? value : `https://${value}`
+  }
+
+  useEffect(() => {
+    loadSiteSettings()
+  }, [])
+
   useEffect(() => {
     if (page === 'News') {
       loadNews()
@@ -78,6 +149,16 @@ function App() {
       script.remove()
     }
   }, [page])
+
+  const socialLinks = [
+    { platform: 'youtube', name: 'YouTube', url: siteSettings.youtube, color: '#ff0000' },
+    { platform: 'facebook', name: 'Facebook', url: siteSettings.facebook, color: '#1877f2' },
+    { platform: 'instagram', name: 'Instagram', url: siteSettings.instagram, color: '#d62976' }
+  ].filter(item => item.url && item.url.trim() !== '')
+
+  const phoneLink = siteSettings.phone
+    ? siteSettings.phone.replace(/[^\d+]/g, '')
+    : ''
 
   return (
     <div className="app">
@@ -160,32 +241,28 @@ function App() {
           <h1>ABOUT <span>US</span></h1>
 
           <p>
-            KenscoffPost Radio is an independent community radio
-            platform created to inform, connect and give a voice
-            to the community.
+            {siteSettings.about_text ||
+              'KenscoffPost Radio is an independent community radio platform created to inform, connect and give a voice to the community.'}
           </p>
 
           <h2>Our Mission</h2>
 
           <p>
-            Our mission is to share reliable information, promote
-            Haitian culture, support local voices and bring people
-            together through radio.
+            {siteSettings.mission ||
+              'Our mission is to share reliable information, promote Haitian culture, support local voices and bring people together through radio.'}
           </p>
 
           <h2>Our Vision</h2>
 
           <p>
-            We believe in a connected, informed and empowered
-            community where everyone has a voice.
+            {siteSettings.vision ||
+              'We believe in a connected, informed and empowered community where everyone has a voice.'}
           </p>
 
           <h2>Our Languages</h2>
-
           <p>French • Haitian Creole</p>
 
           <h2>Our Commitment</h2>
-
           <p>
             Through news, music, programs and conversations,
             KenscoffPost Radio works to keep our community
@@ -347,12 +424,23 @@ function App() {
           <div className="contact-info">
             <h2>Contact Information</h2>
 
-            <p>
-              <strong>Email:</strong>{' '}
-              <a href="mailto:kenscoffcity@gmail.com">
-                kenscoffcity@gmail.com
-              </a>
-            </p>
+            {siteSettings.email && (
+              <p>
+                <strong>Email:</strong>{' '}
+                <a href={`mailto:${siteSettings.email}`}>
+                  {siteSettings.email}
+                </a>
+              </p>
+            )}
+
+            {siteSettings.phone && (
+              <p>
+                <strong>Phone:</strong>{' '}
+                <a href={`tel:${phoneLink}`}>
+                  {siteSettings.phone}
+                </a>
+              </p>
+            )}
 
             <p>
               <strong>Radio:</strong> KenscoffPost Radio
@@ -362,23 +450,68 @@ function App() {
               <strong>Languages:</strong> French and Haitian Creole
             </p>
 
-            <p>
-              <strong>Website:</strong>{' '}
-              <a
-                href="https://kenscoffpost-radio.vercel.app"
-                target="_blank"
-                rel="noreferrer"
-              >
-                kenscoffpost-radio.vercel.app
-              </a>
-            </p>
+            {siteSettings.website && (
+              <p>
+                <strong>Website:</strong>{' '}
+                <a
+                  href={makeExternalLink(siteSettings.website)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {siteSettings.website.replace(/^https?:\/\//i, '')}
+                </a>
+              </p>
+            )}
 
-            <a
-              href="mailto:kenscoffcity@gmail.com?subject=Contact%20KenscoffPost%20Radio"
-              className="contact-button"
-            >
-              SEND US AN EMAIL
-            </a>
+            {socialLinks.length > 0 && (
+              <div style={{ marginTop: '30px' }}>
+                <h2>Follow Us</h2>
+
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '22px',
+                  marginTop: '20px'
+                }}>
+                  {socialLinks.map(item => (
+                    <a
+                      key={item.platform}
+                      href={makeExternalLink(item.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Visit KenscoffPost Radio on ${item.name}`}
+                      title={item.name}
+                      style={{
+                        width: '58px',
+                        height: '58px',
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background: '#ffffff',
+                        color: item.color,
+                        boxShadow: '0 4px 14px rgba(0,0,0,0.18)',
+                        textDecoration: 'none',
+                        transition: 'transform 0.2s'
+                      }}
+                    >
+                      <SocialIcon platform={item.platform} />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {siteSettings.email && (
+              <a
+                href={`mailto:${siteSettings.email}?subject=Contact%20KenscoffPost%20Radio`}
+                className="contact-button"
+              >
+                SEND US AN EMAIL
+              </a>
+            )}
           </div>
         </main>
       )}
