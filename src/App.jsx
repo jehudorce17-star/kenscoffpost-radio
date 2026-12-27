@@ -82,7 +82,23 @@ function App() {
   return (
     <div className="app">
       <header className="header">
-        <h2><span>K</span>EN​SCOFFPOST RADIO</h2>
+        <div style={{
+  display: 'flex',
+  alignItems: 'center',
+  gap: '12px'
+}}>
+  <img
+    src="/pwa-192x192.png"
+    alt="KenscoffPost Radio Logo"
+    style={{
+      width: '50px',
+      height: '50px',
+      objectFit: 'contain',
+      borderRadius: '10px'
+    }}
+  />
+  <h2><span>K</span>EN​SCOFFPOST RADIO</h2>
+</div>
 
         <nav>
           {pages.map(item => (
