@@ -29,9 +29,27 @@ export default function Admin() {
   const [emissionDescription, setEmissionDescription] = useState('')
   const [emissionHost, setEmissionHost] = useState('')
   const [emissionSchedule, setEmissionSchedule] = useState('')
+  const [emissionImageFile, setEmissionImageFile] = useState(null)
+  const [emissionImageUrl, setEmissionImageUrl] = useState('')
+  const [emissionImagePreview, setEmissionImagePreview] = useState('')
+  const [emissionError, setEmissionError] = useState('')
+  const [uploadingEmission, setUploadingEmission] = useState(false)
   const [editingEmission, setEditingEmission] = useState(null)
   const [emissionPublished, setEmissionPublished] = useState(false)
   const [loadingEmissions, setLoadingEmissions] = useState(false)
+
+  // Preview foto émission
+  useEffect(() => {
+    if (!emissionImageFile) {
+      setEmissionImagePreview(emissionImageUrl)
+      return
+    }
+
+    const previewUrl = URL.createObjectURL(emissionImageFile)
+    setEmissionImagePreview(previewUrl)
+
+    return () => URL.revokeObjectURL(previewUrl)
+  }, [emissionImageFile, emissionImageUrl])
 
   // Vérification de l'administrateur
   useEffect(() => {
@@ -139,9 +157,24 @@ export default function Admin() {
     setEmissions(data || [])
   }
 
-  // Anrejistre yon émission
+  // Reyinisyalize fòm émission
+  function resetEmissionForm() {
+    setEmissionTitle('')
+    setEmissionDescription('')
+    setEmissionHost('')
+    setEmissionSchedule('')
+    setEmissionImageFile(null)
+    setEmissionImageUrl('')
+    setEmissionImagePreview('')
+    setEmissionPublished(false)
+    setEditingEmission(null)
+    setEmissionError('')
+  }
+
+  // Anrejistre yon émission ak foto
   async function saveEmission(e) {
     e.preventDefault()
+    setEmissionError('')
 
     const emissionData = {
       title: emissionTitle.trim(),
@@ -152,38 +185,88 @@ export default function Admin() {
     }
 
     if (!emissionData.title) {
-      alert('Tanpri antre non emisyon an.')
+      setEmissionError('Tanpri antre non emisyon an.')
       return
     }
 
-    let result
-
-    if (editingEmission) {
-      result = await supabase
-        .from('emissions')
-        .update(emissionData)
-        .eq('id', editingEmission)
-    } else {
-      result = await supabase
-        .from('emissions')
-        .insert([emissionData])
-    }
-
-    if (result.error) {
-      alert(result.error.message)
+    if (
+      emissionImageFile &&
+      !emissionImageFile.type.startsWith('image/')
+    ) {
+      setEmissionError('Fichye a dwe yon imaj.')
       return
     }
 
-    setEmissionTitle('')
-    setEmissionDescription('')
-    setEmissionHost('')
-    setEmissionSchedule('')
-    setEmissionPublished(false)
-    setEditingEmission(null)
+    if (emissionImageFile && emissionImageFile.size > 5 * 1024 * 1024) {
+      setEmissionError('Foto a pa dwe depase 5 MB.')
+      return
+    }
 
-    await loadEmissions()
+    setUploadingEmission(true)
 
-    alert('Emisyon an anrejistre avèk siksè!')
+    try {
+      let finalImageUrl = emissionImageUrl
+
+      // Telechaje nouvo foto si gen youn
+      if (emissionImageFile) {
+        const fileExt = emissionImageFile.name.split('.').pop()
+
+        const fileName = `emissions/${Date.now()}-${Math.random()
+          .toString(36)
+          .slice(2)}.${fileExt}`
+
+        const { error: uploadError } = await supabase.storage
+          .from('news-images')
+          .upload(fileName, emissionImageFile)
+
+        if (uploadError) {
+          throw uploadError
+        }
+
+        const { data: publicUrlData } = supabase.storage
+          .from('news-images')
+          .getPublicUrl(fileName)
+
+        finalImageUrl = publicUrlData.publicUrl
+      }
+
+      const completeEmissionData = {
+        ...emissionData,
+        image_url: finalImageUrl || null
+      }
+
+      let result
+
+      if (editingEmission) {
+        result = await supabase
+          .from('emissions')
+          .update(completeEmissionData)
+          .eq('id', editingEmission)
+      } else {
+        result = await supabase
+          .from('emissions')
+          .insert([completeEmissionData])
+      }
+
+      if (result.error) {
+        throw result.error
+      }
+
+      resetEmissionForm()
+      await loadEmissions()
+
+      alert(
+        editingEmission
+          ? 'Emisyon an modifye avèk siksè!'
+          : 'Emisyon an anrejistre avèk siksè!'
+      )
+    } catch (error) {
+      setEmissionError(
+        error.message || 'Yon erè rive pandan anrejistreman an.'
+      )
+    } finally {
+      setUploadingEmission(false)
+    }
   }
 
   // Efase yon émission
@@ -215,7 +298,10 @@ export default function Admin() {
     setEmissionDescription(item.description || '')
     setEmissionHost(item.host || '')
     setEmissionSchedule(item.schedule || '')
+    setEmissionImageFile(null)
+    setEmissionImageUrl(item.image_url || '')
     setEmissionPublished(item.published || false)
+    setEmissionError('')
 
     window.scrollTo({
       top: 0,
@@ -440,6 +526,7 @@ export default function Admin() {
             </h2>
 
             <form onSubmit={saveEmission}>
+
               <input
                 type="text"
                 placeholder="Nom de l'émission"
@@ -469,43 +556,101 @@ export default function Admin() {
                 onChange={e => setEmissionSchedule(e.target.value)}
               />
 
-              <label>
+              <label style={{ display: 'block', marginTop: '15px' }}>
+                Photo de l'émission
+              </label>
+
+              <input
+                type="file"
+                accept="image/*"
+                onChange={e =>
+                  setEmissionImageFile(e.target.files?.[0] || null)
+                }
+              />
+
+              <small style={{ display: 'block', marginTop: '8px' }}>
+                Formats image acceptés. Taille maximale : 5 MB.
+              </small>
+
+              {emissionImagePreview && (
+                <div style={{ marginTop: '15px' }}>
+                  <p>Aperçu de la photo :</p>
+
+                  <img
+                    src={emissionImagePreview}
+                    alt="Aperçu émission"
+                    style={{
+                      display: 'block',
+                      width: '100%',
+                      maxWidth: '350px',
+                      height: '200px',
+                      objectFit: 'cover',
+                      borderRadius: '10px',
+                      marginTop: '10px'
+                    }}
+                  />
+
+                  <button
+                    type="button"
+                    style={{ marginTop: '10px' }}
+                    onClick={() => {
+                      setEmissionImageFile(null)
+                      setEmissionImageUrl('')
+                    }}
+                  >
+                    Retirer la photo
+                  </button>
+                </div>
+              )}
+
+              <label style={{ display: 'block', marginTop: '15px' }}>
                 <input
                   type="checkbox"
                   checked={emissionPublished}
                   onChange={e => setEmissionPublished(e.target.checked)}
                 />
-                Publier cette émission
+                {' '}Publier cette émission
               </label>
 
-              <button type="submit">
-                {editingEmission
-                  ? 'Enregistrer les modifications'
-                  : 'Ajouter l’émission'}
+              {emissionError && (
+                <p style={{ color: 'red', marginTop: '12px' }}>
+                  {emissionError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={uploadingEmission}
+                style={{ marginTop: '15px' }}
+              >
+                {uploadingEmission
+                  ? 'Enregistrement en cours...'
+                  : editingEmission
+                    ? 'Enregistrer les modifications'
+                    : 'Ajouter l’émission'}
               </button>
 
               {editingEmission && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setEditingEmission(null)
-                    setEmissionTitle('')
-                    setEmissionDescription('')
-                    setEmissionHost('')
-                    setEmissionSchedule('')
-                    setEmissionPublished(false)
-                  }}
+                  onClick={resetEmissionForm}
+                  disabled={uploadingEmission}
+                  style={{ marginLeft: '10px' }}
                 >
                   Annuler
                 </button>
               )}
+
             </form>
 
-            <hr />
+            <hr style={{ margin: '30px 0' }} />
 
             <h2>Liste des émissions</h2>
 
-            <button onClick={loadEmissions} disabled={loadingEmissions}>
+            <button
+              onClick={loadEmissions}
+              disabled={loadingEmissions}
+            >
               {loadingEmissions ? 'Chargement...' : 'Actualiser'}
             </button>
 
@@ -519,6 +664,22 @@ export default function Admin() {
                   borderRadius: '10px'
                 }}
               >
+                {item.image_url && (
+                  <img
+                    src={item.image_url}
+                    alt={item.title || 'Photo émission'}
+                    style={{
+                      display: 'block',
+                      width: '100%',
+                      maxWidth: '300px',
+                      height: '170px',
+                      objectFit: 'cover',
+                      borderRadius: '8px',
+                      marginBottom: '12px'
+                    }}
+                  />
+                )}
+
                 <h3>{item.title}</h3>
                 <p>{item.description}</p>
                 <p>Animateur : {item.host}</p>
@@ -535,6 +696,7 @@ export default function Admin() {
                 <button
                   type="button"
                   onClick={() => deleteEmission(item.id)}
+                  style={{ marginLeft: '10px' }}
                 >
                   Supprimer
                 </button>
@@ -609,7 +771,7 @@ export default function Admin() {
               </p>
             )}
 
-            <hr />
+            <hr style={{ margin: '30px 0' }} />
 
             <h2>Actualités enregistrées</h2>
 
