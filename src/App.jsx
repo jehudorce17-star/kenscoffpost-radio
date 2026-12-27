@@ -6,9 +6,14 @@ import Admin from './Admin'
 
 function App() {
   const [page, setPage] = useState('Home')
+
   const [news, setNews] = useState([])
   const [loadingNews, setLoadingNews] = useState(false)
   const [newsError, setNewsError] = useState('')
+
+  const [emissions, setEmissions] = useState([])
+  const [loadingEmissions, setLoadingEmissions] = useState(false)
+  const [emissionsError, setEmissionsError] = useState('')
 
   const pages = ['Home', 'About Us', 'Programs', 'News', 'Contact', 'Admin']
 
@@ -31,9 +36,32 @@ function App() {
     setLoadingNews(false)
   }
 
+  async function loadEmissions() {
+    setLoadingEmissions(true)
+    setEmissionsError('')
+
+    const { data, error } = await supabase
+      .from('emissions')
+      .select('*')
+      .eq('published', true)
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      setEmissionsError(error.message)
+    } else {
+      setEmissions(data || [])
+    }
+
+    setLoadingEmissions(false)
+  }
+
   useEffect(() => {
     if (page === 'News') {
       loadNews()
+    }
+
+    if (page === 'Programs') {
+      loadEmissions()
     }
   }, [page])
 
@@ -120,10 +148,72 @@ function App() {
         <main className="content">
           <p className="eyebrow">OUR BROADCASTS</p>
           <h1>OUR <span>PROGRAMS</span></h1>
-          <div className="info-card">
-            <h2>Tout Ansanm</h2>
-            <p>Information, discussions, music and community life.</p>
-            <small>French • Haitian Creole</small>
+          <p>Discover our radio programs and broadcasts.</p>
+
+          <button
+            onClick={loadEmissions}
+            disabled={loadingEmissions}
+          >
+            {loadingEmissions ? 'Loading...' : 'Refresh Programs'}
+          </button>
+
+          {loadingEmissions && <p>Loading programs...</p>}
+
+          {emissionsError && (
+            <p style={{ color: 'red' }}>{emissionsError}</p>
+          )}
+
+          {!loadingEmissions &&
+            !emissionsError &&
+            emissions.length === 0 && (
+              <p>No programs published yet.</p>
+            )}
+
+          <div className="news-list">
+            {emissions.map(item => (
+              <article
+                key={item.id}
+                style={{
+                  margin: '25px 0',
+                  padding: '20px',
+                  border: '1px solid #ddd',
+                  borderRadius: '12px',
+                  textAlign: 'left'
+                }}
+              >
+                {item.image_url && (
+                  <img
+                    src={item.image_url}
+                    alt={item.title || 'Program photo'}
+                    style={{
+                      display: 'block',
+                      width: '100%',
+                      maxWidth: '650px',
+                      height: '320px',
+                      objectFit: 'cover',
+                      borderRadius: '10px',
+                      marginBottom: '15px'
+                    }}
+                  />
+                )}
+
+                <h2>{item.title}</h2>
+
+                {item.description && (
+                  <p style={{ whiteSpace: 'pre-wrap' }}>
+                    {item.description}
+                  </p>
+                )}
+
+                {item.host && (
+                  <p><strong>Host:</strong> {item.host}</p>
+                )}
+
+                {item.schedule && (
+                  <p><strong>Schedule:</strong> {item.schedule}</p>
+                )}
+              </article>
+            ))}
           </div>
         </main>
       )}
