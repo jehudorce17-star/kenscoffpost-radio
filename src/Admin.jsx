@@ -14,6 +14,25 @@ export default function Admin() {
 
   const [section, setSection] = useState('Dashboard')
 
+  // Paramètres du site
+  const [siteSettings, setSiteSettings] = useState({
+    about_title: '',
+    about_text: '',
+    mission: '',
+    vision: '',
+    email: '',
+    phone: '',
+    website: '',
+    youtube: '',
+    facebook: '',
+    instagram: ''
+  })
+
+  const [loadingSettings, setLoadingSettings] = useState(false)
+  const [savingSettings, setSavingSettings] = useState(false)
+  const [settingsMessage, setSettingsMessage] = useState('')
+  const [settingsError, setSettingsError] = useState('')
+
   // Dashboard
   const [dashboardLoading, setDashboardLoading] = useState(true)
   const [dashboardError, setDashboardError] = useState('')
@@ -112,6 +131,7 @@ export default function Admin() {
     }
   }, [session])
 
+  // Charger les données du Dashboard
   async function loadDashboardData() {
     setDashboardLoading(true)
     setDashboardError('')
@@ -141,6 +161,71 @@ export default function Admin() {
     } finally {
       setDashboardLoading(false)
     }
+  }
+
+  // Charger les paramètres du site
+  async function loadSiteSettings() {
+    setLoadingSettings(true)
+    setSettingsError('')
+    setSettingsMessage('')
+
+    const { data, error } = await supabase
+      .from('site_settings')
+      .select('*')
+      .eq('id', 1)
+      .single()
+
+    if (error) {
+      setSettingsError(error.message)
+    } else {
+      setSiteSettings({
+        about_title: data.about_title || '',
+        about_text: data.about_text || '',
+        mission: data.mission || '',
+        vision: data.vision || '',
+        email: data.email || '',
+        phone: data.phone || '',
+        website: data.website || '',
+        youtube: data.youtube || '',
+        facebook: data.facebook || '',
+        instagram: data.instagram || ''
+      })
+    }
+
+    setLoadingSettings(false)
+  }
+
+  // Modifier un paramètre
+  function updateSiteSetting(field, value) {
+    setSiteSettings(previous => ({
+      ...previous,
+      [field]: value
+    }))
+  }
+
+  // Enregistrer les paramètres
+  async function saveSiteSettings(event) {
+    event.preventDefault()
+
+    setSavingSettings(true)
+    setSettingsMessage('')
+    setSettingsError('')
+
+    const { error } = await supabase
+      .from('site_settings')
+      .update({
+        ...siteSettings,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', 1)
+
+    if (error) {
+      setSettingsError(error.message)
+    } else {
+      setSettingsMessage('Informations enregistrées avec succès.')
+    }
+
+    setSavingSettings(false)
   }
 
   // Connexion
@@ -450,6 +535,7 @@ export default function Admin() {
     if (item === 'Actualités') loadNews()
     if (item === 'Émissions') loadEmissions()
     if (item === 'Dashboard') loadDashboardData()
+    if (item === 'Paramètres') loadSiteSettings()
   }
 
   const publishedEmissions = emissions.filter(item => item.published).length
@@ -1086,8 +1172,115 @@ export default function Admin() {
           <div className="admin-panel">
             <h2>Paramètres de KenscoffPost Radio</h2>
             <p className="admin-panel-description">
-              Les paramètres seront développés dans une prochaine étape.
+              Modifiez les informations affichées sur votre site.
             </p>
+
+            {loadingSettings ? (
+              <p className="admin-empty">Chargement des paramètres...</p>
+            ) : (
+              <form onSubmit={saveSiteSettings} className="admin-form">
+
+                <h3>À propos de la radio</h3>
+
+                <label>Titre de la section</label>
+                <input
+                  type="text"
+                  value={siteSettings.about_title}
+                  onChange={e => updateSiteSetting('about_title', e.target.value)}
+                  placeholder="À propos de KenscoffPost Radio"
+                />
+
+                <label>Présentation</label>
+                <textarea
+                  rows={5}
+                  value={siteSettings.about_text}
+                  onChange={e => updateSiteSetting('about_text', e.target.value)}
+                  placeholder="Présentation de la radio..."
+                />
+
+                <label>Notre mission</label>
+                <textarea
+                  rows={4}
+                  value={siteSettings.mission}
+                  onChange={e => updateSiteSetting('mission', e.target.value)}
+                  placeholder="La mission de KenscoffPost Radio..."
+                />
+
+                <label>Notre vision</label>
+                <textarea
+                  rows={4}
+                  value={siteSettings.vision}
+                  onChange={e => updateSiteSetting('vision', e.target.value)}
+                  placeholder="La vision de KenscoffPost Radio..."
+                />
+
+                <h3>Coordonnées</h3>
+
+                <label>Adresse email</label>
+                <input
+                  type="email"
+                  value={siteSettings.email}
+                  onChange={e => updateSiteSetting('email', e.target.value)}
+                  placeholder="Votre adresse email"
+                />
+
+                <label>Téléphone</label>
+                <input
+                  type="text"
+                  value={siteSettings.phone}
+                  onChange={e => updateSiteSetting('phone', e.target.value)}
+                  placeholder="Votre numéro de téléphone"
+                />
+
+                <label>Adresse du site web</label>
+                <input
+                  type="url"
+                  value={siteSettings.website}
+                  onChange={e => updateSiteSetting('website', e.target.value)}
+                  placeholder="https://votre-domaine.com"
+                />
+
+                <h3>Réseaux sociaux</h3>
+
+                <label>Lien YouTube</label>
+                <input
+                  type="url"
+                  value={siteSettings.youtube}
+                  onChange={e => updateSiteSetting('youtube', e.target.value)}
+                  placeholder="https://youtube.com/..."
+                />
+
+                <label>Lien Facebook</label>
+                <input
+                  type="url"
+                  value={siteSettings.facebook}
+                  onChange={e => updateSiteSetting('facebook', e.target.value)}
+                  placeholder="https://facebook.com/..."
+                />
+
+                <label>Lien Instagram</label>
+                <input
+                  type="url"
+                  value={siteSettings.instagram}
+                  onChange={e => updateSiteSetting('instagram', e.target.value)}
+                  placeholder="https://instagram.com/..."
+                />
+
+                {settingsError && (
+                  <p className="admin-form-error">{settingsError}</p>
+                )}
+
+                {settingsMessage && (
+                  <p className="admin-success-message">{settingsMessage}</p>
+                )}
+
+                <button type="submit" disabled={savingSettings}>
+                  {savingSettings
+                    ? 'Enregistrement...'
+                    : 'Enregistrer les paramètres'}
+                </button>
+              </form>
+            )}
           </div>
         )}
 
