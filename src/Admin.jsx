@@ -16,6 +16,7 @@ export default function Admin() {
 
   // Dashboard
   const [dashboardLoading, setDashboardLoading] = useState(true)
+  const [dashboardError, setDashboardError] = useState('')
 
   // Actualités
   const [news, setNews] = useState([])
@@ -41,7 +42,7 @@ export default function Admin() {
   const [emissionPublished, setEmissionPublished] = useState(false)
   const [loadingEmissions, setLoadingEmissions] = useState(false)
 
-  // Photo preview
+  // Aperçu photo émission
   useEffect(() => {
     if (!emissionImageFile) {
       setEmissionImagePreview(emissionImageUrl)
@@ -104,7 +105,7 @@ export default function Admin() {
     }
   }, [])
 
-  // Charger les données du Dashboard dès la connexion
+  // Charger le Dashboard dès la connexion
   useEffect(() => {
     if (session) {
       loadDashboardData()
@@ -113,25 +114,33 @@ export default function Admin() {
 
   async function loadDashboardData() {
     setDashboardLoading(true)
+    setDashboardError('')
 
-    const [emissionsResult, newsResult] = await Promise.all([
-      supabase.from('emissions').select('*').order('created_at', {
-        ascending: false
-      }),
-      supabase.from('news').select('*').order('created_at', {
-        ascending: false
-      })
-    ])
+    try {
+      const [emissionsResult, newsResult] = await Promise.all([
+        supabase
+          .from('emissions')
+          .select('*')
+          .order('created_at', { ascending: false }),
 
-    if (!emissionsResult.error) {
+        supabase
+          .from('news')
+          .select('*')
+          .order('created_at', { ascending: false })
+      ])
+
+      if (emissionsResult.error) throw emissionsResult.error
+      if (newsResult.error) throw newsResult.error
+
       setEmissions(emissionsResult.data || [])
-    }
-
-    if (!newsResult.error) {
       setNews(newsResult.data || [])
+    } catch (error) {
+      setDashboardError(
+        error.message || 'Impossible de charger les données du Dashboard.'
+      )
+    } finally {
+      setDashboardLoading(false)
     }
-
-    setDashboardLoading(false)
   }
 
   // Connexion
@@ -140,24 +149,28 @@ export default function Admin() {
     setAuthError('')
     setLoggingIn(true)
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password
-    })
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password
+      })
 
-    if (error) {
-      setAuthError('Imèl oswa modpas la pa kòrèk.')
-    } else if (
-      data.user?.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()
-    ) {
-      await supabase.auth.signOut()
-      setAuthError('Ou pa otorize pou antre nan administrasyon an.')
-    } else {
+      if (error) throw error
+
+      if (
+        data.user?.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()
+      ) {
+        await supabase.auth.signOut()
+        throw new Error('Compte non autorisé.')
+      }
+
       setSession(data.session)
       setPassword('')
+    } catch {
+      setAuthError('Imèl oswa modpas la pa kòrèk, oswa kont lan pa otorize.')
+    } finally {
+      setLoggingIn(false)
     }
-
-    setLoggingIn(false)
   }
 
   const menu = [
@@ -200,6 +213,7 @@ export default function Admin() {
     setEmissionError('')
   }
 
+  // Ajouter ou modifier une émission
   async function saveEmission(e) {
     e.preventDefault()
     setEmissionError('')
@@ -279,6 +293,7 @@ export default function Admin() {
 
       resetEmissionForm()
       await loadEmissions()
+      await loadDashboardData()
 
       alert(
         wasEditing
@@ -294,6 +309,7 @@ export default function Admin() {
     }
   }
 
+  // Supprimer une émission
   async function deleteEmission(id) {
     const confirmDelete = window.confirm(
       'Èske ou vle efase emisyon sa a?'
@@ -312,9 +328,12 @@ export default function Admin() {
     }
 
     await loadEmissions()
+    await loadDashboardData()
+
     alert('Emisyon an efase avèk siksè!')
   }
 
+  // Modifier une émission
   function editEmission(item) {
     setEditingEmission(item.id)
     setEmissionTitle(item.title || '')
@@ -329,7 +348,7 @@ export default function Admin() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  // Actualités
+  // Charger les actualités
   async function loadNews() {
     setLoadingNews(true)
     setErrorMessage('')
@@ -349,6 +368,7 @@ export default function Admin() {
     setNews(data || [])
   }
 
+  // Publier une actualité
   async function addNews(e) {
     e.preventDefault()
     setErrorMessage('')
@@ -401,6 +421,8 @@ export default function Admin() {
       setImageFile(null)
 
       await loadNews()
+      await loadDashboardData()
+
       alert('Actualité publiée avec succès !')
     } catch (error) {
       setErrorMessage(error.message || 'Une erreur est survenue.')
@@ -409,6 +431,7 @@ export default function Admin() {
     }
   }
 
+  // Déconnexion
   async function logout() {
     const { error } = await supabase.auth.signOut()
 
@@ -420,6 +443,7 @@ export default function Admin() {
     window.location.reload()
   }
 
+  // Navigation
   function changeSection(item) {
     setSection(item)
 
@@ -431,6 +455,22 @@ export default function Admin() {
   const publishedEmissions = emissions.filter(item => item.published).length
   const publishedNews = news.filter(item => item.published).length
 
+  const draftContentCount =
+    emissions.filter(item => !item.published).length +
+    news.filter(item => !item.published).length
+
+  const totalContent = emissions.length + news.length
+
+  function formatDate(date) {
+    if (!date) return 'Date non disponible'
+
+    return new Date(date).toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    })
+  }
+
   // Vérification
   if (checkingAuth) {
     return (
@@ -441,7 +481,7 @@ export default function Admin() {
     )
   }
 
-  // Login
+  // Connexion
   if (!session) {
     return (
       <div className="admin-page">
@@ -508,7 +548,9 @@ export default function Admin() {
             >
               <span className="admin-menu-icon">{item.icon}</span>
               {item.name}
-              {section === item.name && <span className="admin-menu-arrow">›</span>}
+              {section === item.name && (
+                <span className="admin-menu-arrow">›</span>
+              )}
             </button>
           ))}
         </nav>
@@ -548,9 +590,14 @@ export default function Admin() {
 
             <div className="admin-welcome">
               <div>
-                <span className="admin-welcome-label">VOTRE ESPACE DE CONTRÔLE</span>
+                <span className="admin-welcome-label">
+                  VOTRE ESPACE DE CONTRÔLE
+                </span>
                 <h2>Bienvenue sur KenscoffPost Radio</h2>
-                <p>Gérez vos émissions, vos programmes et vos actualités depuis un seul espace.</p>
+                <p>
+                  Gérez vos émissions, vos programmes et vos actualités
+                  depuis un seul espace.
+                </p>
               </div>
 
               <div className="admin-welcome-symbol">♫</div>
@@ -570,6 +617,10 @@ export default function Admin() {
                 ↻ {dashboardLoading ? 'Chargement...' : 'Actualiser'}
               </button>
             </div>
+
+            {dashboardError && (
+              <p className="admin-form-error">{dashboardError}</p>
+            )}
 
             <div className="admin-stats">
 
@@ -593,11 +644,20 @@ export default function Admin() {
 
               <div className="stat-card stat-light">
                 <div className="stat-card-top">
-                  <span>PROGRAMMES</span>
+                  <span>CONTENU TOTAL</span>
                   <span className="stat-icon">▤</span>
                 </div>
-                <h2>—</h2>
-                <p>Section à développer</p>
+                <h2>{dashboardLoading ? '—' : totalContent}</h2>
+                <p>Émissions et actualités</p>
+              </div>
+
+              <div className="stat-card stat-light">
+                <div className="stat-card-top">
+                  <span>BROUILLONS</span>
+                  <span className="stat-icon">◷</span>
+                </div>
+                <h2>{dashboardLoading ? '—' : draftContentCount}</h2>
+                <p>Contenus non publiés</p>
               </div>
 
             </div>
@@ -610,13 +670,17 @@ export default function Admin() {
                     <h2>Dernières émissions</h2>
                     <p>Vos émissions récemment ajoutées</p>
                   </div>
-                  <button onClick={() => changeSection('Émissions')}>Voir tout →</button>
+                  <button onClick={() => changeSection('Émissions')}>
+                    Voir tout →
+                  </button>
                 </div>
 
                 {dashboardLoading ? (
                   <p className="admin-empty">Chargement...</p>
                 ) : emissions.length === 0 ? (
-                  <p className="admin-empty">Aucune émission enregistrée.</p>
+                  <p className="admin-empty">
+                    Aucune émission enregistrée.
+                  </p>
                 ) : (
                   emissions.slice(0, 4).map(item => (
                     <div className="admin-recent-item" key={item.id}>
@@ -628,10 +692,60 @@ export default function Admin() {
 
                       <div className="admin-recent-info">
                         <strong>{item.title}</strong>
-                        <small>{item.host || 'Animateur non renseigné'}</small>
+                        <small>
+                          {item.host || 'Animateur non renseigné'}
+                        </small>
+                        <small>{formatDate(item.created_at)}</small>
                       </div>
 
-                      <span className={item.published ? 'admin-status published' : 'admin-status draft'}>
+                      <span className={
+                        item.published
+                          ? 'admin-status published'
+                          : 'admin-status draft'
+                      }>
+                        {item.published ? 'Publié' : 'Brouillon'}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="admin-panel">
+                <div className="admin-panel-heading">
+                  <div>
+                    <h2>Dernières actualités</h2>
+                    <p>Vos publications récentes</p>
+                  </div>
+                  <button onClick={() => changeSection('Actualités')}>
+                    Voir tout →
+                  </button>
+                </div>
+
+                {dashboardLoading ? (
+                  <p className="admin-empty">Chargement...</p>
+                ) : news.length === 0 ? (
+                  <p className="admin-empty">
+                    Aucune actualité enregistrée.
+                  </p>
+                ) : (
+                  news.slice(0, 4).map(item => (
+                    <div className="admin-recent-item" key={item.id}>
+                      {item.image_url ? (
+                        <img src={item.image_url} alt={item.title} />
+                      ) : (
+                        <div className="admin-recent-placeholder">▣</div>
+                      )}
+
+                      <div className="admin-recent-info">
+                        <strong>{item.title}</strong>
+                        <small>{formatDate(item.created_at)}</small>
+                      </div>
+
+                      <span className={
+                        item.published
+                          ? 'admin-status published'
+                          : 'admin-status draft'
+                      }>
                         {item.published ? 'Publié' : 'Brouillon'}
                       </span>
                     </div>
@@ -680,8 +794,15 @@ export default function Admin() {
           <div className="news-manager admin-manager">
 
             <div className="admin-panel">
-              <h2>{editingEmission ? 'Modifier une émission' : 'Ajouter une émission'}</h2>
-              <p className="admin-panel-description">Renseignez les informations de votre émission radio.</p>
+              <h2>
+                {editingEmission
+                  ? 'Modifier une émission'
+                  : 'Ajouter une émission'}
+              </h2>
+
+              <p className="admin-panel-description">
+                Renseignez les informations de votre émission radio.
+              </p>
 
               <form onSubmit={saveEmission} className="admin-form">
 
@@ -722,14 +843,19 @@ export default function Admin() {
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={e => setEmissionImageFile(e.target.files?.[0] || null)}
+                  onChange={e =>
+                    setEmissionImageFile(e.target.files?.[0] || null)
+                  }
                 />
 
                 <small>Formats image acceptés. Taille maximale : 5 MB.</small>
 
                 {emissionImagePreview && (
                   <div className="admin-image-preview">
-                    <img src={emissionImagePreview} alt="Aperçu émission" />
+                    <img
+                      src={emissionImagePreview}
+                      alt="Aperçu émission"
+                    />
                     <button
                       type="button"
                       onClick={() => {
@@ -751,7 +877,9 @@ export default function Admin() {
                   Publier cette émission
                 </label>
 
-                {emissionError && <p className="admin-form-error">{emissionError}</p>}
+                {emissionError && (
+                  <p className="admin-form-error">{emissionError}</p>
+                )}
 
                 <div className="admin-form-actions">
                   <button type="submit" disabled={uploadingEmission}>
@@ -763,7 +891,11 @@ export default function Admin() {
                   </button>
 
                   {editingEmission && (
-                    <button type="button" className="admin-cancel-button" onClick={resetEmissionForm}>
+                    <button
+                      type="button"
+                      className="admin-cancel-button"
+                      onClick={resetEmissionForm}
+                    >
                       Annuler
                     </button>
                   )}
@@ -784,27 +916,46 @@ export default function Admin() {
 
               {emissions.map(item => (
                 <article className="admin-emission-item" key={item.id}>
-                  {item.image_url && <img src={item.image_url} alt={item.title} />}
+                  {item.image_url && (
+                    <img src={item.image_url} alt={item.title} />
+                  )}
 
                   <div className="admin-emission-info">
                     <h3>{item.title}</h3>
                     <p>{item.description}</p>
-                    <small>Animateur : {item.host || 'Non renseigné'}</small>
-                    <small>Diffusion : {item.schedule || 'Non renseignée'}</small>
-                    <span className={item.published ? 'admin-status published' : 'admin-status draft'}>
+                    <small>
+                      Animateur : {item.host || 'Non renseigné'}
+                    </small>
+                    <small>
+                      Diffusion : {item.schedule || 'Non renseignée'}
+                    </small>
+                    <span className={
+                      item.published
+                        ? 'admin-status published'
+                        : 'admin-status draft'
+                    }>
                       {item.published ? 'Publié' : 'Non publié'}
                     </span>
                   </div>
 
                   <div className="admin-item-actions">
-                    <button onClick={() => editEmission(item)}>Modifier</button>
-                    <button className="admin-delete-button" onClick={() => deleteEmission(item.id)}>Supprimer</button>
+                    <button onClick={() => editEmission(item)}>
+                      Modifier
+                    </button>
+                    <button
+                      className="admin-delete-button"
+                      onClick={() => deleteEmission(item.id)}
+                    >
+                      Supprimer
+                    </button>
                   </div>
                 </article>
               ))}
 
               {!loadingEmissions && emissions.length === 0 && (
-                <p className="admin-empty">Pa gen emisyon ki anrejistre pou kounye a.</p>
+                <p className="admin-empty">
+                  Pa gen emisyon ki anrejistre pou kounye a.
+                </p>
               )}
             </div>
           </div>
@@ -826,7 +977,9 @@ export default function Admin() {
 
             <div className="admin-panel">
               <h2>Publier une actualité</h2>
-              <p className="admin-panel-description">Partagez les nouvelles de KenscoffPost Radio.</p>
+              <p className="admin-panel-description">
+                Partagez les nouvelles de KenscoffPost Radio.
+              </p>
 
               <form onSubmit={addNews} className="admin-form">
                 <label>Titre de l'actualité</label>
@@ -851,16 +1004,26 @@ export default function Admin() {
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={e => setImageFile(e.target.files?.[0] || null)}
+                  onChange={e =>
+                    setImageFile(e.target.files?.[0] || null)
+                  }
                   required
                 />
 
-                {imageFile && <p className="admin-file-name">Photo sélectionnée : {imageFile.name}</p>}
+                {imageFile && (
+                  <p className="admin-file-name">
+                    Photo sélectionnée : {imageFile.name}
+                  </p>
+                )}
 
-                {errorMessage && <p className="admin-form-error">{errorMessage}</p>}
+                {errorMessage && (
+                  <p className="admin-form-error">{errorMessage}</p>
+                )}
 
                 <button type="submit" disabled={uploading}>
-                  {uploading ? 'Publication en cours...' : 'Publier l’actualité'}
+                  {uploading
+                    ? 'Publication en cours...'
+                    : 'Publier l’actualité'}
                 </button>
               </form>
             </div>
@@ -876,25 +1039,39 @@ export default function Admin() {
                 </button>
               </div>
 
-              {loadingNews && <p className="admin-empty">Chargement des actualités...</p>}
+              {loadingNews && (
+                <p className="admin-empty">
+                  Chargement des actualités...
+                </p>
+              )}
 
               {!loadingNews && news.length === 0 && (
-                <p className="admin-empty">Aucune actualité enregistrée.</p>
+                <p className="admin-empty">
+                  Aucune actualité enregistrée.
+                </p>
               )}
 
               <div className="news-list">
                 {news.map(item => (
                   <article key={item.id} className="admin-news-item">
-                    {item.image_url && <img src={item.image_url} alt={item.title} />}
+                    {item.image_url && (
+                      <img src={item.image_url} alt={item.title} />
+                    )}
 
                     <div>
                       <h3>{item.title}</h3>
                       <p>{item.body}</p>
-                      <span className={item.published ? 'admin-status published' : 'admin-status draft'}>
+                      <span className={
+                        item.published
+                          ? 'admin-status published'
+                          : 'admin-status draft'
+                      }>
                         {item.published ? 'Publié' : 'Non publié'}
                       </span>
                       {item.created_at && (
-                        <small>{new Date(item.created_at).toLocaleString()}</small>
+                        <small>
+                          {new Date(item.created_at).toLocaleString()}
+                        </small>
                       )}
                     </div>
                   </article>
