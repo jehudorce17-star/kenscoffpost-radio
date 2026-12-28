@@ -162,33 +162,39 @@ function App() {
     <div
       className="app"
       style={{
-        paddingBottom: page === 'Home' ? '145px' : '75px'
+        paddingBottom: page === 'Home' ? '145px' : '85px'
       }}
     >
 
       <style>{`
         .persistent-radio-player {
-          position: fixed;
-          bottom: 0;
-          left: 0;
-          width: 100%;
-          z-index: 9999;
-          background: #101010;
-          border-top: 2px solid #b5121b;
-          box-shadow: 0 -3px 15px rgba(0,0,0,0.3);
-          display: flex;
-          align-items: center;
-          padding: 8px 14px;
+          position: fixed !important;
+          bottom: 0 !important;
+          top: auto !important;
+          left: 0 !important;
+          right: 0 !important;
+          width: 100% !important;
+          margin: 0 !important;
+          transform: none !important;
+          z-index: 999999 !important;
+          background: #101010 !important;
+          border-top: 2px solid #b5121b !important;
+          box-shadow: 0 -3px 15px rgba(0,0,0,0.3) !important;
+          display: flex !important;
+          align-items: center !important;
+          padding: 5px 12px !important;
+          box-sizing: border-box !important;
           transition: height 0.25s ease, padding 0.25s ease;
         }
 
         .persistent-radio-player.home-radio-player {
-          min-height: 125px;
+          height: 125px !important;
+          min-height: 125px !important;
         }
 
         .persistent-radio-player.compact-radio-player {
-          height: 68px;
-          padding: 5px 12px;
+          height: 68px !important;
+          min-height: 68px !important;
         }
 
         .radio-player-inner {
@@ -247,12 +253,14 @@ function App() {
 
         @media (max-width: 480px) {
           .persistent-radio-player.home-radio-player {
-            min-height: 125px;
+            height: 125px !important;
+            min-height: 125px !important;
           }
 
           .persistent-radio-player.compact-radio-player {
-            height: 65px;
-            padding: 5px 8px;
+            height: 65px !important;
+            min-height: 65px !important;
+            padding: 5px 8px !important;
           }
 
           .persistent-radio-player.compact-radio-player .radio-player-inner {
