@@ -162,7 +162,7 @@ function App() {
     <div
       className="app"
       style={{
-        paddingBottom: page === 'Home' ? '145px' : '85px'
+        paddingBottom: page === 'Home' ? '155px' : '85px'
       }}
     >
 
@@ -251,10 +251,65 @@ function App() {
           border: none !important;
         }
 
+        /* HOME ONLY: jwè a vin yon panèl modèn ki santre */
+        .persistent-radio-player.home-radio-player {
+          left: 50% !important;
+          right: auto !important;
+          bottom: 22px !important;
+          width: min(760px, calc(100% - 40px)) !important;
+          height: 125px !important;
+          min-height: 125px !important;
+          padding: 12px 22px !important;
+          transform: translateX(-50%) !important;
+          border: 1px solid rgba(255,255,255,0.12) !important;
+          border-top: 3px solid #b5121b !important;
+          border-radius: 16px !important;
+          background: linear-gradient(135deg, #171717, #090909) !important;
+          box-shadow: 0 10px 35px rgba(0,0,0,0.45) !important;
+        }
+
+        .persistent-radio-player.home-radio-player .radio-player-inner {
+          max-width: 710px;
+          gap: 22px;
+        }
+
+        .persistent-radio-player.home-radio-player .radio-player-info {
+          font-size: 12px;
+          letter-spacing: 0.5px;
+        }
+
+        .persistent-radio-player.home-radio-player .radio-player-info small {
+          font-size: 10px;
+        }
+
+        .persistent-radio-player.home-radio-player .cstrEmbed {
+          max-width: 480px;
+        }
+
         @media (max-width: 480px) {
           .persistent-radio-player.home-radio-player {
-            height: 125px !important;
-            min-height: 125px !important;
+            bottom: 12px !important;
+            width: calc(100% - 20px) !important;
+            height: 118px !important;
+            min-height: 118px !important;
+            padding: 10px 12px !important;
+            border-radius: 13px !important;
+          }
+
+          .persistent-radio-player.home-radio-player .radio-player-inner {
+            gap: 8px;
+          }
+
+          .persistent-radio-player.home-radio-player .radio-player-info {
+            font-size: 9px;
+          }
+
+          .persistent-radio-player.home-radio-player .radio-player-info small {
+            font-size: 8px;
+          }
+
+          .persistent-radio-player.home-radio-player .cstrEmbed {
+            max-width: 230px;
           }
 
           .persistent-radio-player.compact-radio-player {
@@ -316,7 +371,7 @@ function App() {
         <button className="live">● LIVE RADIO</button>
       </header>
 
-      {/* MENM JWÈ A RETE MONTE SOU TOUT PAJ YO */}
+      {/* JWÈ A RETE MONTE POU LI PA REKÒMANSE LÈ MOUN NAVIGE */}
       <div
         className={`persistent-radio-player ${
           page === 'Home' ? 'home-radio-player' : 'compact-radio-player'
