@@ -131,8 +131,8 @@ function App() {
     if (page === 'Programs') loadEmissions()
   }, [page])
 
-  // Chaje Caster.fm yon sèl fwa.
-  // Player la rete monte pandan navigasyon ant paj yo.
+  // Caster.fm chaje yon sèl fwa pou jwè a pa rekòmanse
+  // lè vizitè a ap navige ant paj yo.
   useEffect(() => {
     const existingScript = document.querySelector(
       'script[data-casterfm-widget]'
@@ -159,7 +159,12 @@ function App() {
     : ''
 
   return (
-    <div className="app" style={{ paddingBottom: '75px' }}>
+    <div
+      className="app"
+      style={{
+        paddingBottom: page === 'Home' ? '145px' : '75px'
+      }}
+    >
 
       <style>{`
         .persistent-radio-player {
@@ -167,24 +172,33 @@ function App() {
           bottom: 0;
           left: 0;
           width: 100%;
-          height: 68px;
           z-index: 9999;
           background: #101010;
           border-top: 2px solid #b5121b;
           box-shadow: 0 -3px 15px rgba(0,0,0,0.3);
           display: flex;
           align-items: center;
+          padding: 8px 14px;
+          transition: height 0.25s ease, padding 0.25s ease;
+        }
+
+        .persistent-radio-player.home-radio-player {
+          min-height: 125px;
+        }
+
+        .persistent-radio-player.compact-radio-player {
+          height: 68px;
           padding: 5px 12px;
         }
 
         .radio-player-inner {
           width: 100%;
-          max-width: 580px;
+          max-width: 650px;
           margin: 0 auto;
           display: flex;
           align-items: center;
-          justify-content: space-between;
-          gap: 10px;
+          justify-content: center;
+          gap: 14px;
         }
 
         .radio-player-info {
@@ -192,7 +206,7 @@ function App() {
           flex-direction: column;
           flex-shrink: 0;
           color: white;
-          font-size: 10px;
+          font-size: 11px;
         }
 
         .radio-player-info small {
@@ -203,13 +217,27 @@ function App() {
 
         .persistent-radio-player .cstrEmbed {
           width: 100%;
-          max-width: 290px;
+          max-width: 430px;
           min-width: 0;
+          overflow: visible;
+        }
+
+        .persistent-radio-player.compact-radio-player .radio-player-inner {
+          max-width: 580px;
+          gap: 10px;
+        }
+
+        .persistent-radio-player.compact-radio-player .radio-player-info {
+          font-size: 10px;
+        }
+
+        .persistent-radio-player.compact-radio-player .cstrEmbed {
+          max-width: 290px;
           height: 48px;
           overflow: hidden;
         }
 
-        .persistent-radio-player .cstrEmbed iframe {
+        .persistent-radio-player.compact-radio-player .cstrEmbed iframe {
           width: 100% !important;
           max-width: 290px !important;
           height: 48px !important;
@@ -218,24 +246,28 @@ function App() {
         }
 
         @media (max-width: 480px) {
-          .persistent-radio-player {
+          .persistent-radio-player.home-radio-player {
+            min-height: 125px;
+          }
+
+          .persistent-radio-player.compact-radio-player {
             height: 65px;
             padding: 5px 8px;
           }
 
-          .radio-player-inner {
+          .persistent-radio-player.compact-radio-player .radio-player-inner {
             gap: 6px;
           }
 
-          .radio-player-info {
+          .persistent-radio-player.compact-radio-player .radio-player-info {
             font-size: 9px;
           }
 
-          .radio-player-info small {
+          .persistent-radio-player.compact-radio-player .radio-player-info small {
             font-size: 8px;
           }
 
-          .persistent-radio-player .cstrEmbed {
+          .persistent-radio-player.compact-radio-player .cstrEmbed {
             max-width: 220px;
           }
         }
@@ -276,8 +308,12 @@ function App() {
         <button className="live">● LIVE RADIO</button>
       </header>
 
-      {/* TI JWÈ RADYO KI RETE SOU TOUT PAJ YO */}
-      <div className="persistent-radio-player">
+      {/* MENM JWÈ A RETE MONTE SOU TOUT PAJ YO */}
+      <div
+        className={`persistent-radio-player ${
+          page === 'Home' ? 'home-radio-player' : 'compact-radio-player'
+        }`}
+      >
         <div className="radio-player-inner">
 
           <div className="radio-player-info">
@@ -294,8 +330,9 @@ function App() {
             data-channelId=""
             data-rendered="false"
           >
-            <a href="https://www.caster.fm">Radio Hosting</a>
+            <a href="https://www.caster.fm">Shoutcast Hosting</a>
             <a href="https://www.caster.fm">Stream Hosting</a>
+            <a href="https://www.caster.fm">Radio Server Hosting</a>
           </div>
 
         </div>
