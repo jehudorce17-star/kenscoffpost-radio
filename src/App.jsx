@@ -131,7 +131,7 @@ function App() {
     if (page === 'Programs') loadEmissions()
   }, [page])
 
-  // Caster.fm chaje yon sèl fwa pou jwè a pa rekòmanse
+  // Caster.fm chaje yon sèl fwa pou player la pa rekòmanse
   // lè vizitè a ap navige ant paj yo.
   useEffect(() => {
     const existingScript = document.querySelector(
@@ -162,105 +162,25 @@ function App() {
     <div
       className="app"
       style={{
-        paddingBottom: page === 'Home' ? '155px' : '85px'
+        paddingBottom: page === 'Home' ? '0px' : '155px'
       }}
     >
 
       <style>{`
+        /* PLAYER CASTER.FM - MENM APARANS SOU TOUT PAJ YO */
+
         .persistent-radio-player {
-          position: fixed !important;
-          bottom: 0 !important;
-          top: auto !important;
-          left: 0 !important;
-          right: 0 !important;
-          width: 100% !important;
-          margin: 0 !important;
-          transform: none !important;
+          box-sizing: border-box !important;
           z-index: 999999 !important;
-          background: #101010 !important;
-          border-top: 2px solid #b5121b !important;
-          box-shadow: 0 -3px 15px rgba(0,0,0,0.3) !important;
           display: flex !important;
           align-items: center !important;
-          padding: 5px 12px !important;
-          box-sizing: border-box !important;
-          transition: height 0.25s ease, padding 0.25s ease;
-        }
-
-        .persistent-radio-player.home-radio-player {
-          height: 125px !important;
-          min-height: 125px !important;
-        }
-
-        .persistent-radio-player.compact-radio-player {
-          height: 68px !important;
-          min-height: 68px !important;
-        }
-
-        .radio-player-inner {
-          width: 100%;
-          max-width: 650px;
-          margin: 0 auto;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 14px;
-        }
-
-        .radio-player-info {
-          display: flex;
-          flex-direction: column;
-          flex-shrink: 0;
-          color: white;
-          font-size: 11px;
-        }
-
-        .radio-player-info small {
-          color: #ff5555;
-          margin-top: 4px;
-          font-size: 9px;
-        }
-
-        .persistent-radio-player .cstrEmbed {
-          width: 100%;
-          max-width: 430px;
-          min-width: 0;
-          overflow: visible;
-        }
-
-        .persistent-radio-player.compact-radio-player .radio-player-inner {
-          max-width: 580px;
-          gap: 10px;
-        }
-
-        .persistent-radio-player.compact-radio-player .radio-player-info {
-          font-size: 10px;
-        }
-
-        .persistent-radio-player.compact-radio-player .cstrEmbed {
-          max-width: 290px;
-          height: 48px;
-          overflow: hidden;
-        }
-
-        .persistent-radio-player.compact-radio-player .cstrEmbed iframe {
-          width: 100% !important;
-          max-width: 290px !important;
-          height: 48px !important;
-          max-height: 48px !important;
-          border: none !important;
-        }
-
-        /* HOME: konsepsyon prensipal Radio Player la */
-        .persistent-radio-player.home-radio-player {
-          left: 50% !important;
-          right: auto !important;
-          bottom: 22px !important;
+          justify-content: center !important;
           width: min(760px, calc(100% - 40px)) !important;
           height: 125px !important;
           min-height: 125px !important;
+          margin-left: auto !important;
+          margin-right: auto !important;
           padding: 12px 22px !important;
-          transform: translateX(-50%) !important;
           border: 1px solid rgba(255,255,255,0.12) !important;
           border-top: 3px solid #b5121b !important;
           border-radius: 16px !important;
@@ -268,25 +188,58 @@ function App() {
           box-shadow: 0 10px 35px rgba(0,0,0,0.45) !important;
         }
 
-        .persistent-radio-player.home-radio-player .radio-player-inner {
-          width: 100%;
-          max-width: 710px;
-          gap: 18px;
-          justify-content: space-between;
+        /* HOME: player la nan mitan paj la, anvan footer la */
+        .persistent-radio-player.home-radio-player {
+          position: relative !important;
+          top: auto !important;
+          right: auto !important;
+          bottom: auto !important;
+          left: auto !important;
+          transform: none !important;
+          margin-top: 25px !important;
+          margin-bottom: 45px !important;
         }
 
-        .persistent-radio-player.home-radio-player .radio-player-info {
-          font-size: 12px;
-          letter-spacing: 0.5px;
+        /* LOT PAJ YO: player la rete anba ekran an */
+        .persistent-radio-player.fixed-radio-player {
+          position: fixed !important;
+          top: auto !important;
+          right: auto !important;
+          bottom: 22px !important;
+          left: 50% !important;
+          transform: translateX(-50%) !important;
+          margin-top: 0 !important;
+          margin-bottom: 0 !important;
         }
 
-        .persistent-radio-player.home-radio-player .radio-player-info small {
-          font-size: 10px;
+        .radio-player-inner {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          gap: 18px !important;
+          width: 100% !important;
+          max-width: 710px !important;
+          margin: 0 auto !important;
         }
 
-        /* AJISTEMAN CASTER.FM: HOME SÈLMAN */
-        .persistent-radio-player.home-radio-player .cstrEmbed {
-          flex: 1 1 0;
+        .radio-player-info {
+          display: flex !important;
+          flex-direction: column !important;
+          flex-shrink: 0 !important;
+          min-width: 0 !important;
+          color: white !important;
+          font-size: 12px !important;
+          letter-spacing: 0.5px !important;
+        }
+
+        .radio-player-info small {
+          color: #ff5555 !important;
+          margin-top: 4px !important;
+          font-size: 10px !important;
+        }
+
+        .persistent-radio-player .cstrEmbed {
+          flex: 1 1 0 !important;
           width: 100% !important;
           max-width: 460px !important;
           min-width: 0 !important;
@@ -295,12 +248,12 @@ function App() {
           overflow: hidden !important;
           border-radius: 12px !important;
           box-sizing: border-box !important;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
         }
 
-        .persistent-radio-player.home-radio-player .cstrEmbed iframe {
+        .persistent-radio-player .cstrEmbed iframe {
           display: block !important;
           width: 100% !important;
           max-width: 100% !important;
@@ -313,8 +266,7 @@ function App() {
         }
 
         @media (max-width: 600px) {
-          .persistent-radio-player.home-radio-player {
-            bottom: 12px !important;
+          .persistent-radio-player {
             width: calc(100% - 20px) !important;
             height: 118px !important;
             min-height: 118px !important;
@@ -322,31 +274,35 @@ function App() {
             border-radius: 13px !important;
           }
 
-          .persistent-radio-player.home-radio-player .radio-player-inner {
-            gap: 10px;
+          .persistent-radio-player.home-radio-player {
+            margin-top: 20px !important;
+            margin-bottom: 35px !important;
           }
 
-          .persistent-radio-player.home-radio-player .radio-player-info {
-            font-size: 9px;
+          .persistent-radio-player.fixed-radio-player {
+            bottom: 12px !important;
           }
 
-          .persistent-radio-player.home-radio-player .radio-player-info small {
-            font-size: 8px;
+          .radio-player-inner {
+            gap: 10px !important;
           }
 
-          .persistent-radio-player.home-radio-player .cstrEmbed {
-            flex: 1 1 0;
-            width: 100% !important;
+          .radio-player-info {
+            font-size: 9px !important;
+          }
+
+          .radio-player-info small {
+            font-size: 8px !important;
+          }
+
+          .persistent-radio-player .cstrEmbed {
             max-width: 280px !important;
-            min-width: 0 !important;
             height: 70px !important;
             max-height: 70px !important;
             border-radius: 10px !important;
           }
 
-          .persistent-radio-player.home-radio-player .cstrEmbed iframe {
-            width: 100% !important;
-            max-width: 100% !important;
+          .persistent-radio-player .cstrEmbed iframe {
             height: 70px !important;
             max-height: 70px !important;
             border-radius: 10px !important;
@@ -354,54 +310,30 @@ function App() {
         }
 
         @media (max-width: 380px) {
-          .persistent-radio-player.home-radio-player {
+          .persistent-radio-player {
             padding: 8px 9px !important;
           }
 
-          .persistent-radio-player.home-radio-player .radio-player-inner {
-            gap: 7px;
+          .radio-player-inner {
+            gap: 7px !important;
           }
 
-          .persistent-radio-player.home-radio-player .radio-player-info {
-            font-size: 8px;
+          .radio-player-info {
+            font-size: 8px !important;
           }
 
-          .persistent-radio-player.home-radio-player .radio-player-info small {
-            font-size: 7px;
+          .radio-player-info small {
+            font-size: 7px !important;
           }
 
-          .persistent-radio-player.home-radio-player .cstrEmbed {
+          .persistent-radio-player .cstrEmbed {
             height: 66px !important;
             max-height: 66px !important;
           }
 
-          .persistent-radio-player.home-radio-player .cstrEmbed iframe {
+          .persistent-radio-player .cstrEmbed iframe {
             height: 66px !important;
             max-height: 66px !important;
-          }
-        }
-
-        @media (max-width: 480px) {
-          .persistent-radio-player.compact-radio-player {
-            height: 65px !important;
-            min-height: 65px !important;
-            padding: 5px 8px !important;
-          }
-
-          .persistent-radio-player.compact-radio-player .radio-player-inner {
-            gap: 6px;
-          }
-
-          .persistent-radio-player.compact-radio-player .radio-player-info {
-            font-size: 9px;
-          }
-
-          .persistent-radio-player.compact-radio-player .radio-player-info small {
-            font-size: 8px;
-          }
-
-          .persistent-radio-player.compact-radio-player .cstrEmbed {
-            max-width: 220px;
           }
         }
       `}</style>
@@ -440,36 +372,6 @@ function App() {
 
         <button className="live">● LIVE RADIO</button>
       </header>
-
-      {/* JWÈ A RETE MONTE POU LI PA REKÒMANSE LÈ MOUN NAVIGE */}
-      <div
-        className={`persistent-radio-player ${
-          page === 'Home' ? 'home-radio-player' : 'compact-radio-player'
-        }`}
-      >
-        <div className="radio-player-inner">
-
-          <div className="radio-player-info">
-            <strong>KENSCOFFPOST RADIO</strong>
-            <small>● LIVE • TOUT ANSANM</small>
-          </div>
-
-          <div
-            className="cstrEmbed"
-            data-type="newStreamPlayer"
-            data-publicToken="4f6d18aa-2873-4aef-be88-52b830f6abad"
-            data-theme="light"
-            data-color="EF280B"
-            data-channelId=""
-            data-rendered="false"
-          >
-            <a href="https://www.caster.fm">Shoutcast Hosting</a>
-            <a href="https://www.caster.fm">Stream Hosting</a>
-            <a href="https://www.caster.fm">Radio Server Hosting</a>
-          </div>
-
-        </div>
-      </div>
 
       {page === 'Home' && (
         <main className="hero">
@@ -775,6 +677,43 @@ function App() {
       )}
 
       {page === 'Admin' && <Admin />}
+
+      {/* 
+        YON SÈL PLAYER CASTER.FM.
+        Sou Home li antre anvan footer la.
+        Sou lòt paj yo li rete anba ekran an.
+        Li pa demonte lè moun chanje paj.
+      */}
+      <div
+        className={`persistent-radio-player ${
+          page === 'Home'
+            ? 'home-radio-player'
+            : 'fixed-radio-player'
+        }`}
+      >
+        <div className="radio-player-inner">
+
+          <div className="radio-player-info">
+            <strong>KENSCOFFPOST RADIO</strong>
+            <small>● LIVE • TOUT ANSANM</small>
+          </div>
+
+          <div
+            className="cstrEmbed"
+            data-type="newStreamPlayer"
+            data-publicToken="4f6d18aa-2873-4aef-be88-52b830f6abad"
+            data-theme="light"
+            data-color="EF280B"
+            data-channelId=""
+            data-rendered="false"
+          >
+            <a href="https://www.caster.fm">Shoutcast Hosting</a>
+            <a href="https://www.caster.fm">Stream Hosting</a>
+            <a href="https://www.caster.fm">Radio Server Hosting</a>
+          </div>
+
+        </div>
+      </div>
 
       <footer>
         <p>KENSCOFFPOST RADIO</p>
