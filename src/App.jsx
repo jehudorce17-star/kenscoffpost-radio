@@ -288,7 +288,7 @@ function App() {
           gap: '12px'
         }}>
           <img
-            src="/kenscoffpost-logo.png"
+            src="/1000360537.png"
             alt="KenscoffPost Radio Logo"
             style={{
               width: '50px',
