@@ -167,8 +167,7 @@ function App() {
     >
 
       <style>{`
-        /* PLAYER CASTER.FM - MENM APARANS SOU TOUT PAJ YO */
-
+        /* PLAYER CASTER.FM - APARANS JENERAL */
         .persistent-radio-player {
           box-sizing: border-box !important;
           z-index: 999999 !important;
@@ -188,7 +187,7 @@ function App() {
           box-shadow: 0 10px 35px rgba(0,0,0,0.45) !important;
         }
 
-        /* HOME: player la nan mitan paj la, anvan footer la */
+        /* HOME: pozisyon player la */
         .persistent-radio-player.home-radio-player {
           position: relative !important;
           top: auto !important;
@@ -196,11 +195,11 @@ function App() {
           bottom: auto !important;
           left: auto !important;
           transform: none !important;
-          margin-top: 25px !important;
+          margin-top: 8px !important;
           margin-bottom: 45px !important;
         }
 
-        /* LOT PAJ YO: player la rete anba ekran an */
+        /* LOT PAJ YO: pa chanje pozisyon player la */
         .persistent-radio-player.fixed-radio-player {
           position: fixed !important;
           top: auto !important;
@@ -264,27 +263,68 @@ function App() {
           border-radius: 12px !important;
           box-sizing: border-box !important;
         }
-/* HOME SÈLMAN: KONSÈP ANLÈ, CASTER.FM ANBA */
-.persistent-radio-player.home-radio-player .radio-player-inner {
-  flex-direction: column !important;
-  justify-content: center !important;
-  align-items: center !important;
-  gap: 5px !important;
-}
 
-.persistent-radio-player.home-radio-player .radio-player-info {
-  align-items: center !important;
-  text-align: center !important;
-  flex-shrink: 0 !important;
-}
+        /* HOME SÈLMAN: KAT KARE, KONSÈP ANLÈ */
+        .persistent-radio-player.home-radio-player {
+          width: min(360px, calc(100% - 30px)) !important;
+          height: 360px !important;
+          min-height: 360px !important;
+          padding: 14px !important;
+          margin-top: 8px !important;
+          margin-bottom: 45px !important;
+          border-radius: 16px !important;
+        }
 
-.persistent-radio-player.home-radio-player .cstrEmbed {
-  flex: 0 0 auto !important;
-  width: 230px !important;
-  max-width: 230px !important;
-  height: 70px !important;
-  max-height: 70px !important;
-}
+        .persistent-radio-player.home-radio-player .radio-player-inner {
+          display: flex !important;
+          flex-direction: column !important;
+          justify-content: flex-start !important;
+          align-items: center !important;
+          gap: 12px !important;
+          width: 100% !important;
+          height: 100% !important;
+          max-width: none !important;
+        }
+
+        .persistent-radio-player.home-radio-player .radio-player-info {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: center !important;
+          justify-content: center !important;
+          text-align: center !important;
+          flex-shrink: 0 !important;
+          width: 100% !important;
+          padding-top: 3px !important;
+          font-size: 13px !important;
+        }
+
+        .persistent-radio-player.home-radio-player .radio-player-info small {
+          margin-top: 5px !important;
+          font-size: 10px !important;
+        }
+
+        .persistent-radio-player.home-radio-player .cstrEmbed {
+          flex: 0 0 auto !important;
+          width: 100% !important;
+          max-width: 300px !important;
+          min-width: 0 !important;
+          height: 285px !important;
+          max-height: 285px !important;
+          overflow: visible !important;
+          border-radius: 12px !important;
+        }
+
+        .persistent-radio-player.home-radio-player .cstrEmbed iframe {
+          width: 100% !important;
+          max-width: 100% !important;
+          min-width: 0 !important;
+          height: 285px !important;
+          max-height: 285px !important;
+          border-radius: 12px !important;
+          overflow: visible !important;
+        }
+
+        /* MOBIL */
         @media (max-width: 600px) {
           .persistent-radio-player {
             width: calc(100% - 20px) !important;
@@ -295,7 +335,11 @@ function App() {
           }
 
           .persistent-radio-player.home-radio-player {
-            margin-top: 20px !important;
+            width: min(360px, calc(100% - 20px)) !important;
+            height: 360px !important;
+            min-height: 360px !important;
+            padding: 13px !important;
+            margin-top: 8px !important;
             margin-bottom: 35px !important;
           }
 
@@ -327,6 +371,26 @@ function App() {
             max-height: 70px !important;
             border-radius: 10px !important;
           }
+
+          .persistent-radio-player.home-radio-player .radio-player-info {
+            font-size: 12px !important;
+          }
+
+          .persistent-radio-player.home-radio-player .radio-player-info small {
+            font-size: 9px !important;
+          }
+
+          .persistent-radio-player.home-radio-player .cstrEmbed {
+            width: 100% !important;
+            max-width: 300px !important;
+            height: 285px !important;
+            max-height: 285px !important;
+          }
+
+          .persistent-radio-player.home-radio-player .cstrEmbed iframe {
+            height: 285px !important;
+            max-height: 285px !important;
+          }
         }
 
         @media (max-width: 380px) {
@@ -354,6 +418,21 @@ function App() {
           .persistent-radio-player .cstrEmbed iframe {
             height: 66px !important;
             max-height: 66px !important;
+          }
+
+          .persistent-radio-player.home-radio-player {
+            height: 350px !important;
+            min-height: 350px !important;
+          }
+
+          .persistent-radio-player.home-radio-player .cstrEmbed {
+            height: 275px !important;
+            max-height: 275px !important;
+          }
+
+          .persistent-radio-player.home-radio-player .cstrEmbed iframe {
+            height: 275px !important;
+            max-height: 275px !important;
           }
         }
       `}</style>
@@ -404,11 +483,15 @@ function App() {
             Stay connected with your community.
           </p>
 
-          <p style={{
-            marginTop: '25px',
-            color: '#b5121b',
-            fontWeight: 'bold'
-          }}>
+          <p
+            className="home-player-intro"
+            style={{
+              marginTop: '18px',
+              marginBottom: '0',
+              color: '#b5121b',
+              fontWeight: 'bold'
+            }}
+          >
             Listen to KenscoffPost Radio using the player below.
           </p>
         </main>
