@@ -264,7 +264,27 @@ function App() {
           border-radius: 12px !important;
           box-sizing: border-box !important;
         }
+/* HOME SÈLMAN: KONSÈP ANLÈ, CASTER.FM ANBA */
+.persistent-radio-player.home-radio-player .radio-player-inner {
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 5px !important;
+}
 
+.persistent-radio-player.home-radio-player .radio-player-info {
+  align-items: center !important;
+  text-align: center !important;
+  flex-shrink: 0 !important;
+}
+
+.persistent-radio-player.home-radio-player .cstrEmbed {
+  flex: 0 0 auto !important;
+  width: 230px !important;
+  max-width: 230px !important;
+  height: 70px !important;
+  max-height: 70px !important;
+}
         @media (max-width: 600px) {
           .persistent-radio-player {
             width: calc(100% - 20px) !important;
