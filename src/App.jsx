@@ -58,7 +58,8 @@ function App() {
     instagram: ''
   })
 
-  const pages = ['Home', 'About Us', 'Programs', 'News', 'Contact', 'Admin']
+  // LÒD MENI PRENSIPAL LA
+  const pages = ['Home', 'News', 'Programs', 'About Us', 'Contact', 'Admin']
 
   async function loadSiteSettings() {
     const { data, error } = await supabase
@@ -115,11 +116,22 @@ function App() {
     setLoadingEmissions(false)
   }
 
+  // FONKSYON POU LYEZON EKSTÈN
   function makeExternalLink(url) {
     if (!url) return ''
+
     const value = url.trim()
+
     if (!value) return ''
-    return /^https?:\/\//i.test(value) ? value : `https://${value}`
+
+    if (
+      value.startsWith('http://') ||
+      value.startsWith('https://')
+    ) {
+      return value
+    }
+
+    return 'https://' + value
   }
 
   useEffect(() => {
@@ -166,9 +178,9 @@ function App() {
       }}
     >
 
-      <style>{`
+             <style>{`
         /* PLAYER CASTER.FM - APARANS JENERAL */
-        .persistent-radio-player {
+        .persistent-radio-player 
           box-sizing: border-box !important;
           z-index: 999999 !important;
           display: flex !important;
@@ -187,7 +199,6 @@ function App() {
           box-shadow: 0 10px 35px rgba(0,0,0,0.45) !important;
         }
 
-        /* HOME: pozisyon player la */
         .persistent-radio-player.home-radio-player {
           position: relative !important;
           top: auto !important;
@@ -199,7 +210,6 @@ function App() {
           margin-bottom: 45px !important;
         }
 
-        /* LOT PAJ YO: pa chanje pozisyon player la */
         .persistent-radio-player.fixed-radio-player {
           position: fixed !important;
           top: auto !important;

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react'
 import { supabase } from './supabaseClient'
 
@@ -42,6 +41,8 @@ export default function Admin() {
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [imageFile, setImageFile] = useState(null)
+  const [newsImageUrl, setNewsImageUrl] = useState('')
+  const [editingNews, setEditingNews] = useState(null)
   const [uploading, setUploading] = useState(false)
   const [loadingNews, setLoadingNews] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -261,7 +262,6 @@ export default function Admin() {
   const menu = [
     { name: 'Dashboard', icon: '▦' },
     { name: 'Émissions', icon: '♫' },
-    { name: 'Programmes', icon: '▤' },
     { name: 'Actualités', icon: '▣' },
     { name: 'Paramètres', icon: '⚙' }
   ]
@@ -453,22 +453,49 @@ export default function Admin() {
     setNews(data || [])
   }
 
-  // Publier une actualité
-  async function addNews(e) {
+  // Réinitialiser le formulaire Actualités
+  function resetNewsForm() {
+    setTitle('')
+    setBody('')
+    setImageFile(null)
+    setNewsImageUrl('')
+    setEditingNews(null)
+    setErrorMessage('')
+  }
+
+  // Modifier une actualité
+  function editNews(item) {
+    setEditingNews(item.id)
+    setTitle(item.title || '')
+    setBody(item.body || '')
+    setImageFile(null)
+    setNewsImageUrl(item.image_url || '')
+    setErrorMessage('')
+
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // Ajouter ou modifier une actualité
+  async function saveNews(e) {
     e.preventDefault()
     setErrorMessage('')
 
-    if (!title.trim() || !body.trim() || !imageFile) {
-      setErrorMessage('Tanpri ranpli tout chan yo epi chwazi yon foto.')
+    if (!title.trim() || !body.trim()) {
+      setErrorMessage('Tanpri antre tit ak kontni aktyalite a.')
       return
     }
 
-    if (!imageFile.type.startsWith('image/')) {
+    if (!editingNews && !imageFile) {
+      setErrorMessage('Tanpri chwazi yon foto pou aktyalite a.')
+      return
+    }
+
+    if (imageFile && !imageFile.type.startsWith('image/')) {
       setErrorMessage('Fichye a dwe yon imaj.')
       return
     }
 
-    if (imageFile.size > 5 * 1024 * 1024) {
+    if (imageFile && imageFile.size > 5 * 1024 * 1024) {
       setErrorMessage('Foto a pa dwe depase 5 MB.')
       return
     }
@@ -476,44 +503,94 @@ export default function Admin() {
     setUploading(true)
 
     try {
-      const fileExt = imageFile.name.split('.').pop()
-      const fileName = `${Date.now()}-${Math.random()
-        .toString(36).slice(2)}.${fileExt}`
+      let finalImageUrl = newsImageUrl
 
-      const { error: uploadError } = await supabase.storage
-        .from('news-images')
-        .upload(fileName, imageFile)
+      if (imageFile) {
+        const fileExt = imageFile.name.split('.').pop()
+        const fileName = `${Date.now()}-${Math.random()
+          .toString(36).slice(2)}.${fileExt}`
 
-      if (uploadError) throw uploadError
+        const { error: uploadError } = await supabase.storage
+          .from('news-images')
+          .upload(fileName, imageFile)
 
-      const { data: publicUrlData } = supabase.storage
-        .from('news-images')
-        .getPublicUrl(fileName)
+        if (uploadError) throw uploadError
 
-      const { error: insertError } = await supabase
-        .from('news')
-        .insert([{
-          title: title.trim(),
-          body: body.trim(),
-          image_url: publicUrlData.publicUrl,
-          published: true
-        }])
+        const { data: publicUrlData } = supabase.storage
+          .from('news-images')
+          .getPublicUrl(fileName)
 
-      if (insertError) throw insertError
+        finalImageUrl = publicUrlData.publicUrl
+      }
 
-      setTitle('')
-      setBody('')
-      setImageFile(null)
+      let result
 
+      if (editingNews) {
+        result = await supabase
+          .from('news')
+          .update({
+            title: title.trim(),
+            body: body.trim(),
+            image_url: finalImageUrl || null
+          })
+          .eq('id', editingNews)
+      } else {
+        result = await supabase
+          .from('news')
+          .insert([{
+            title: title.trim(),
+            body: body.trim(),
+            image_url: finalImageUrl,
+            published: true
+          }])
+      }
+
+      if (result.error) throw result.error
+
+      const wasEditing = Boolean(editingNews)
+
+      resetNewsForm()
       await loadNews()
       await loadDashboardData()
 
-      alert('Actualité publiée avec succès !')
+      alert(
+        wasEditing
+          ? 'Actualité modifiée avec succès !'
+          : 'Actualité publiée avec succès !'
+      )
     } catch (error) {
       setErrorMessage(error.message || 'Une erreur est survenue.')
     } finally {
       setUploading(false)
     }
+  }
+
+  // Supprimer une actualité
+  async function deleteNews(id) {
+    const confirmDelete = window.confirm(
+      'Èske ou sèten ou vle efase aktyalite sa a? Aksyon sa a pap ka anile.'
+    )
+
+    if (!confirmDelete) return
+
+    const { error } = await supabase
+      .from('news')
+      .delete()
+      .eq('id', id)
+
+    if (error) {
+      alert(error.message)
+      return
+    }
+
+    if (editingNews === id) {
+      resetNewsForm()
+    }
+
+    await loadNews()
+    await loadDashboardData()
+
+    alert('Actualité supprimée avec succès !')
   }
 
   // Déconnexion
@@ -681,7 +758,7 @@ export default function Admin() {
                 </span>
                 <h2>Bienvenue sur KenscoffPost Radio</h2>
                 <p>
-                  Gérez vos émissions, vos programmes et vos actualités
+                  Gérez vos émissions et vos actualités
                   depuis un seul espace.
                 </p>
               </div>
@@ -1047,27 +1124,24 @@ export default function Admin() {
           </div>
         )}
 
-        {/* PROGRAMMES */}
-        {section === 'Programmes' && (
-          <div className="admin-panel">
-            <h2>Gestion des programmes radio</h2>
-            <p className="admin-panel-description">
-              Cette section sera développée dans une prochaine étape.
-            </p>
-          </div>
-        )}
-
         {/* ACTUALITÉS */}
         {section === 'Actualités' && (
           <div className="news-manager admin-manager">
 
             <div className="admin-panel">
-              <h2>Publier une actualité</h2>
+              <h2>
+                {editingNews
+                  ? 'Modifier une actualité'
+                  : 'Publier une actualité'}
+              </h2>
+
               <p className="admin-panel-description">
-                Partagez les nouvelles de KenscoffPost Radio.
+                {editingNews
+                  ? 'Modifiez les informations de cette actualité.'
+                  : 'Partagez les nouvelles de KenscoffPost Radio.'}
               </p>
 
-              <form onSubmit={addNews} className="admin-form">
+              <form onSubmit={saveNews} className="admin-form">
                 <label>Titre de l'actualité</label>
                 <input
                   type="text"
@@ -1086,19 +1160,35 @@ export default function Admin() {
                   rows={6}
                 />
 
-                <label>Choisir une photo</label>
+                <label>
+                  {editingNews
+                    ? 'Changer la photo (facultatif)'
+                    : 'Choisir une photo'}
+                </label>
+
                 <input
                   type="file"
                   accept="image/*"
                   onChange={e =>
                     setImageFile(e.target.files?.[0] || null)
                   }
-                  required
+                  required={!editingNews}
                 />
+
+                <small>
+                  Formats image acceptés. Taille maximale : 5 MB.
+                  {editingNews && ' Si vous ne choisissez pas de nouvelle photo, la photo actuelle sera conservée.'}
+                </small>
+
+                {editingNews && newsImageUrl && (
+                  <div className="admin-image-preview">
+                    <img src={newsImageUrl} alt="Photo actuelle" />
+                  </div>
+                )}
 
                 {imageFile && (
                   <p className="admin-file-name">
-                    Photo sélectionnée : {imageFile.name}
+                    Nouvelle photo sélectionnée : {imageFile.name}
                   </p>
                 )}
 
@@ -1106,11 +1196,25 @@ export default function Admin() {
                   <p className="admin-form-error">{errorMessage}</p>
                 )}
 
-                <button type="submit" disabled={uploading}>
-                  {uploading
-                    ? 'Publication en cours...'
-                    : 'Publier l’actualité'}
-                </button>
+                <div className="admin-form-actions">
+                  <button type="submit" disabled={uploading}>
+                    {uploading
+                      ? 'Enregistrement en cours...'
+                      : editingNews
+                        ? 'Enregistrer les modifications'
+                        : 'Publier l’actualité'}
+                  </button>
+
+                  {editingNews && (
+                    <button
+                      type="button"
+                      className="admin-cancel-button"
+                      onClick={resetNewsForm}
+                    >
+                      Annuler
+                    </button>
+                  )}
+                </div>
               </form>
             </div>
 
@@ -1144,9 +1248,10 @@ export default function Admin() {
                       <img src={item.image_url} alt={item.title} />
                     )}
 
-                    <div>
+                    <div className="admin-news-info">
                       <h3>{item.title}</h3>
                       <p>{item.body}</p>
+
                       <span className={
                         item.published
                           ? 'admin-status published'
@@ -1154,11 +1259,29 @@ export default function Admin() {
                       }>
                         {item.published ? 'Publié' : 'Non publié'}
                       </span>
+
                       {item.created_at && (
                         <small>
                           {new Date(item.created_at).toLocaleString()}
                         </small>
                       )}
+
+                      <div className="admin-item-actions">
+                        <button
+                          type="button"
+                          onClick={() => editNews(item)}
+                        >
+                          Modifier
+                        </button>
+
+                        <button
+                          type="button"
+                          className="admin-delete-button"
+                          onClick={() => deleteNews(item.id)}
+                        >
+                          Supprimer
+                        </button>
+                      </div>
                     </div>
                   </article>
                 ))}
