@@ -136,19 +136,22 @@ function App() {
     }
   }, [page])
 
+  // Chaje Caster.fm yon sèl fwa.
+  // Player la rete monte pandan tout navigasyon an.
   useEffect(() => {
-    if (page !== 'Home') return
+    const existingScript = document.querySelector(
+      'script[data-casterfm-widget]'
+    )
+
+    if (existingScript) return
 
     const script = document.createElement('script')
     script.src = 'https://cdn.cloud.caster.fm/widgets/embed.js'
     script.async = true
+    script.dataset.casterfmWidget = 'true'
 
     document.body.appendChild(script)
-
-    return () => {
-      script.remove()
-    }
-  }, [page])
+  }, [])
 
   const socialLinks = [
     { platform: 'youtube', name: 'YouTube', url: siteSettings.youtube, color: '#ff0000' },
@@ -161,7 +164,7 @@ function App() {
     : ''
 
   return (
-    <div className="app">
+    <div className="app" style={{ paddingBottom: '125px' }}>
 
       <header className="header">
         <div style={{
@@ -198,6 +201,60 @@ function App() {
         <button className="live">● LIVE RADIO</button>
       </header>
 
+      {/* PLAYER SA A RETE SOU TOUT PAJ YO */}
+      <div
+        className="persistent-radio-player"
+        style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          width: '100%',
+          zIndex: 9999,
+          background: '#101010',
+          borderTop: '2px solid #b5121b',
+          padding: '10px 16px',
+          boxShadow: '0 -4px 20px rgba(0,0,0,0.35)'
+        }}
+      >
+        <div style={{
+          maxWidth: '650px',
+          margin: '0 auto',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '14px',
+          flexWrap: 'wrap'
+        }}>
+          <div style={{ color: '#ffffff', minWidth: '115px' }}>
+            <strong style={{ display: 'block', fontSize: '13px' }}>
+              KENSCOFFPOST RADIO
+            </strong>
+            <small style={{ color: '#ff5555' }}>
+              ● LIVE • TOUT ANSANM
+            </small>
+          </div>
+
+          <div
+            className="cstrEmbed"
+            data-type="newStreamPlayer"
+            data-publicToken="4f6d18aa-2873-4aef-be88-52b830f6abad"
+            data-theme="light"
+            data-color="EF280B"
+            data-channelId=""
+            data-rendered="false"
+            style={{
+              flex: '1',
+              minWidth: '230px',
+              maxWidth: '430px'
+            }}
+          >
+            <a href="https://www.caster.fm">Shoutcast Hosting</a>
+            <a href="https://www.caster.fm">Stream Hosting</a>
+            <a href="https://www.caster.fm">Radio Server Hosting</a>
+          </div>
+        </div>
+      </div>
+
       {page === 'Home' && (
         <main className="hero">
           <p className="eyebrow">YOUR VOICE • YOUR COMMUNITY</p>
@@ -209,28 +266,13 @@ function App() {
             Stay connected with your community.
           </p>
 
-          <div className="player">
-            <div className="onair">● LIVE RADIO</div>
-
-            <h2>KenscoffPost Radio</h2>
-            <p>Tout Ansanm</p>
-
-            <div
-              className="cstrEmbed"
-              data-type="newStreamPlayer"
-              data-publicToken="4f6d18aa-2873-4aef-be88-52b830f6abad"
-              data-theme="light"
-              data-color="EF280B"
-              data-channelId=""
-              data-rendered="false"
-            >
-              <a href="https://www.caster.fm">Shoutcast Hosting</a>
-              <a href="https://www.caster.fm">Stream Hosting</a>
-              <a href="https://www.caster.fm">Radio Server Hosting</a>
-            </div>
-
-            <small>24/7 RADIO • LIVE</small>
-          </div>
+          <p style={{
+            marginTop: '25px',
+            color: '#b5121b',
+            fontWeight: 'bold'
+          }}>
+            Listen to KenscoffPost Radio using the player below.
+          </p>
         </main>
       )}
 
