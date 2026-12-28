@@ -8,14 +8,20 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico'],
+      includeAssets: [
+        'favicon.ico',
+        'pwa-192x192.png',
+        'pwa-512x512.png'
+      ],
       manifest: {
+        id: '/',
         name: 'KenscoffPost Radio',
         short_name: 'KenscoffPost',
         description: 'Koute KenscoffPost Radio an dirèk.',
         theme_color: '#b5121b',
         background_color: '#111111',
         display: 'standalone',
+        display_override: ['standalone'],
         orientation: 'portrait',
         start_url: '/',
         scope: '/',
@@ -23,12 +29,20 @@ export default defineConfig({
           {
             src: '/pwa-192x192.png',
             sizes: '192x192',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
             src: '/pwa-512x512.png',
             sizes: '512x512',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
+          },
+          {
+            src: '/pwa-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
           }
         ]
       }
