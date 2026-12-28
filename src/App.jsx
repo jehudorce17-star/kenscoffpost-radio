@@ -40,7 +40,7 @@ function App() {
   const [news, setNews] = useState([])
   const [loadingNews, setLoadingNews] = useState(false)
   const [newsError, setNewsError] = useState('')
-
+const [selectedNews, setSelectedNews] = useState(null)
   const [emissions, setEmissions] = useState([])
   const [activeEmission, setActiveEmission] = useState(0)
   const [loadingEmissions, setLoadingEmissions] = useState(false)
@@ -796,72 +796,151 @@ function App() {
         </main>
       )}
 
+      
       {page === 'News' && (
         <main className="content">
-          <p className="eyebrow">STAY INFORMED</p>
+          {!selectedNews ? (
+            <>
+              <p className="eyebrow">STAY INFORMED</p>
 
-          <h1>LATEST <span>NEWS</span></h1>
+              <h1>LATEST <span>NEWS</span></h1>
 
-          <p>News and updates from Kenscoff and beyond.</p>
+              <p>News and updates from Kenscoff and beyond.</p>
 
-          <button onClick={loadNews} disabled={loadingNews}>
-            {loadingNews ? 'Loading...' : 'Refresh News'}
-          </button>
+              <button onClick={loadNews} disabled={loadingNews}>
+                {loadingNews ? 'Loading...' : 'Refresh News'}
+              </button>
 
-          {loadingNews && <p>Loading news...</p>}
+              {loadingNews && <p>Loading news...</p>}
 
-          {newsError && (
-            <p style={{ color: 'red' }}>{newsError}</p>
-          )}
+              {newsError && (
+                <p style={{ color: 'red' }}>{newsError}</p>
+              )}
 
-          {!loadingNews && !newsError && news.length === 0 && (
-            <p>No news published yet.</p>
-          )}
+              {!loadingNews && !newsError && news.length === 0 && (
+                <p>No news published yet.</p>
+              )}
 
-          <div className="news-list">
-            {news.map(item => (
-              <article
-                key={item.id}
+              <div className="news-list">
+                {news.map(item => (
+                  <article
+                    key={item.id}
+                    onClick={() => setSelectedNews(item)}
+                    style={{
+                      margin: '25px 0',
+                      padding: '20px',
+                      border: '1px solid #ddd',
+                      borderRadius: '12px',
+                      textAlign: 'left',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {item.image_url && (
+                      <img
+                        src={item.image_url}
+                        alt={item.title || 'News photo'}
+                        style={{
+                          display: 'block',
+                          width: '100%',
+                          maxWidth: '650px',
+                          height: '320px',
+                          objectFit: 'cover',
+                          borderRadius: '10px',
+                          marginBottom: '15px'
+                        }}
+                      />
+                    )}
+
+                    <h2>{item.title}</h2>
+
+                    <p style={{ whiteSpace: 'pre-wrap' }}>
+                      {item.body?.length > 180
+                        ? item.body.substring(0, 180) + '...'
+                        : item.body}
+                    </p>
+
+                    <strong style={{ color: '#b5121b' }}>
+                      READ FULL ARTICLE →
+                    </strong>
+
+                    {item.created_at && (
+                      <p>
+                        <small>
+                          {new Date(item.created_at).toLocaleString()}
+                        </small>
+                      </p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </>
+          ) : (
+            <article className="news-full-article">
+              <button
+                onClick={() => setSelectedNews(null)}
                 style={{
-                  margin: '25px 0',
-                  padding: '20px',
-                  border: '1px solid #ddd',
-                  borderRadius: '12px',
-                  textAlign: 'left'
+                  marginBottom: '25px',
+                  padding: '12px 20px',
+                  cursor: 'pointer'
                 }}
               >
-                {item.image_url && (
-                  <img
-                    src={item.image_url}
-                    alt={item.title || 'News photo'}
-                    style={{
-                      display: 'block',
-                      width: '100%',
-                      maxWidth: '650px',
-                      height: '320px',
-                      objectFit: 'cover',
-                      borderRadius: '10px',
-                      marginBottom: '15px'
-                    }}
-                  />
-                )}
+                ← Back to News
+              </button>
 
-                <h2>{item.title}</h2>
+              <p className="eyebrow">KENSCOFFPOST NEWS</p>
 
-                <p style={{ whiteSpace: 'pre-wrap' }}>
-                  {item.body}
-                </p>
+              <h1>{selectedNews.title}</h1>
 
-                {item.created_at && (
+              {selectedNews.created_at && (
+                <p>
                   <small>
-                    {new Date(item.created_at).toLocaleString()}
+                    {new Date(selectedNews.created_at).toLocaleString()}
                   </small>
-                )}
-              </article>
-            ))}
-          </div>
+                </p>
+              )}
+
+              {selectedNews.image_url && (
+                <img
+                  src={selectedNews.image_url}
+                  alt={selectedNews.title || 'News photo'}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    maxWidth: '850px',
+                    maxHeight: '500px',
+                    objectFit: 'cover',
+                    borderRadius: '12px',
+                    margin: '25px auto'
+                  }}
+                />
+              )}
+
+              <div
+                style={{
+                  textAlign: 'left',
+                  whiteSpace: 'pre-wrap',
+                  lineHeight: '1.9',
+                  fontSize: '17px'
+                }}
+              >
+                {selectedNews.body}
+              </div>
+
+              <button
+                onClick={() => setSelectedNews(null)}
+                style={{
+                  marginTop: '35px',
+                  padding: '12px 20px',
+                  cursor: 'pointer'
+                }}
+              >
+                ← Back to News
+              </button>
+            </article>
+          )}
         </main>
       )}
+
 
       {page === 'Contact' && (
         <main className="content">
