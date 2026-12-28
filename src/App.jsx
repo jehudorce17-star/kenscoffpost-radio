@@ -42,6 +42,7 @@ function App() {
   const [newsError, setNewsError] = useState('')
 
   const [emissions, setEmissions] = useState([])
+  const [activeEmission, setActiveEmission] = useState(0)
   const [loadingEmissions, setLoadingEmissions] = useState(false)
   const [emissionsError, setEmissionsError] = useState('')
 
@@ -58,7 +59,6 @@ function App() {
     instagram: ''
   })
 
-  // LÒD MENI PRENSIPAL LA
   const pages = ['Home', 'News', 'Programs', 'About Us', 'Contact', 'Admin']
 
   async function loadSiteSettings() {
@@ -111,12 +111,12 @@ function App() {
       setEmissionsError(error.message)
     } else {
       setEmissions(data || [])
+      setActiveEmission(0)
     }
 
     setLoadingEmissions(false)
   }
 
-  // FONKSYON POU LYEZON EKSTÈN
   function makeExternalLink(url) {
     if (!url) return ''
 
@@ -140,11 +140,23 @@ function App() {
 
   useEffect(() => {
     if (page === 'News') loadNews()
-    if (page === 'Programs') loadEmissions()
+    if (page === 'Programs' || page === 'Home') loadEmissions()
   }, [page])
 
-  // Caster.fm chaje yon sèl fwa pou player la pa rekòmanse
-  // lè vizitè a ap navige ant paj yo.
+  // Carousel la chanje emisyon otomatikman chak 5 segonn.
+  useEffect(() => {
+    if (emissions.length <= 1) return
+
+    const timer = setInterval(() => {
+      setActiveEmission(current =>
+        (current + 1) % emissions.length
+      )
+    }, 5000)
+
+    return () => clearInterval(timer)
+  }, [emissions])
+
+  // Caster.fm chaje yon sèl fwa pou player la pa rekòmanse.
   useEffect(() => {
     const existingScript = document.querySelector(
       'script[data-casterfm-widget]'
@@ -170,6 +182,8 @@ function App() {
     ? siteSettings.phone.replace(/[^\d+]/g, '')
     : ''
 
+  const currentEmission = emissions[activeEmission]
+
   return (
     <div
       className="app"
@@ -177,10 +191,9 @@ function App() {
         paddingBottom: page === 'Home' ? '0px' : '155px'
       }}
     >
-
-             <style>{`
+      <style>{`
         /* PLAYER CASTER.FM - APARANS JENERAL */
-        .persistent-radio-player 
+        .persistent-radio-player {
           box-sizing: border-box !important;
           z-index: 999999 !important;
           display: flex !important;
@@ -274,7 +287,7 @@ function App() {
           box-sizing: border-box !important;
         }
 
-        /* HOME SÈLMAN: KAT KARE, KONSÈP ANLÈ */
+        /* HOME RADIO PLAYER */
         .persistent-radio-player.home-radio-player {
           width: min(360px, calc(100% - 30px)) !important;
           height: 360px !important;
@@ -332,6 +345,89 @@ function App() {
           max-height: 285px !important;
           border-radius: 12px !important;
           overflow: visible !important;
+        }
+
+        /* CAROUSEL EMISYON HOME */
+        .home-program-carousel {
+          width: min(760px, calc(100% - 30px));
+          margin: 35px auto 45px;
+          padding: 25px;
+          background: #171717;
+          color: #ffffff;
+          border-radius: 18px;
+          border-top: 4px solid #b5121b;
+          box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+          box-sizing: border-box;
+          text-align: center;
+        }
+
+        .home-program-carousel .eyebrow {
+          color: #ff5555;
+          font-weight: bold;
+          letter-spacing: 2px;
+        }
+
+        .home-program-carousel h2 {
+          color: #ffffff;
+          margin: 12px 0 18px;
+        }
+
+        .home-program-carousel-image {
+          display: block;
+          width: 100%;
+          max-width: 600px;
+          height: 300px;
+          margin: 0 auto 20px;
+          object-fit: cover;
+          border-radius: 12px;
+        }
+
+        .home-program-carousel-placeholder {
+          width: 100%;
+          max-width: 600px;
+          height: 220px;
+          margin: 0 auto 20px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: #292929;
+          border-radius: 12px;
+          color: #ff5555;
+          font-size: 55px;
+        }
+
+        .home-program-carousel p {
+          line-height: 1.7;
+        }
+
+        .home-program-carousel .carousel-dots {
+          display: flex;
+          justify-content: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-top: 22px;
+        }
+
+        .home-program-carousel .carousel-dots button {
+          width: 36px;
+          height: 36px;
+          border: 1px solid #ffffff;
+          border-radius: 50%;
+          background: transparent;
+          color: #ffffff;
+          cursor: pointer;
+          font-weight: bold;
+        }
+
+        .home-program-carousel .carousel-dots button.active {
+          background: #b5121b;
+          border-color: #b5121b;
+        }
+
+        .home-program-carousel .carousel-counter {
+          color: #bbbbbb;
+          font-size: 12px;
+          margin-top: 15px;
         }
 
         /* MOBIL */
@@ -400,6 +496,14 @@ function App() {
           .persistent-radio-player.home-radio-player .cstrEmbed iframe {
             height: 285px !important;
             max-height: 285px !important;
+          }
+
+          .home-program-carousel {
+            padding: 18px;
+          }
+
+          .home-program-carousel-image {
+            height: 220px;
           }
         }
 
@@ -504,6 +608,83 @@ function App() {
           >
             Listen to KenscoffPost Radio using the player below.
           </p>
+
+          {/* CAROUSEL EMISYON YO */}
+          <section className="home-program-carousel">
+            <p className="eyebrow">OUR PROGRAMS</p>
+
+            {loadingEmissions && (
+              <p>Loading programs...</p>
+            )}
+
+            {emissionsError && (
+              <p style={{ color: '#ff7777' }}>
+                {emissionsError}
+              </p>
+            )}
+
+            {!loadingEmissions &&
+              !emissionsError &&
+              emissions.length === 0 && (
+                <p>No programs published yet.</p>
+              )}
+
+            {!loadingEmissions && currentEmission && (
+              <>
+                <h2>{currentEmission.title}</h2>
+
+                {currentEmission.image_url ? (
+                  <img
+                    className="home-program-carousel-image"
+                    src={currentEmission.image_url}
+                    alt={currentEmission.title || 'Program photo'}
+                  />
+                ) : (
+                  <div className="home-program-carousel-placeholder">
+                    ♫
+                  </div>
+                )}
+
+                {currentEmission.description && (
+                  <p>{currentEmission.description}</p>
+                )}
+
+                {currentEmission.host && (
+                  <p>
+                    <strong>HOST:</strong> {currentEmission.host}
+                  </p>
+                )}
+
+                {currentEmission.schedule && (
+                  <p>
+                    <strong>SCHEDULE:</strong> {currentEmission.schedule}
+                  </p>
+                )}
+
+                {emissions.length > 1 && (
+                  <>
+                    <div className="carousel-dots">
+                      {emissions.map((item, index) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={activeEmission === index ? 'active' : ''}
+                          onClick={() => setActiveEmission(index)}
+                          aria-label={`Show program ${index + 1}`}
+                        >
+                          {index + 1}
+                        </button>
+                      ))}
+                    </div>
+
+                    <p className="carousel-counter">
+                      Program {activeEmission + 1} of {emissions.length}
+                    </p>
+                  </>
+                )}
+              </>
+            )}
+          </section>
         </main>
       )}
 
@@ -791,12 +972,7 @@ function App() {
 
       {page === 'Admin' && <Admin />}
 
-      {/* 
-        YON SÈL PLAYER CASTER.FM.
-        Sou Home li antre anvan footer la.
-        Sou lòt paj yo li rete anba ekran an.
-        Li pa demonte lè moun chanje paj.
-      */}
+      {/* YON SÈL PLAYER CASTER.FM - PA MANYEN ATTRIBUTION YO */}
       <div
         className={`persistent-radio-player ${
           page === 'Home'
@@ -805,7 +981,6 @@ function App() {
         }`}
       >
         <div className="radio-player-inner">
-
           <div className="radio-player-info">
             <strong>KENSCOFFPOST RADIO</strong>
             <small>● LIVE • TOUT ANSANM</small>
@@ -824,7 +999,6 @@ function App() {
             <a href="https://www.caster.fm">Stream Hosting</a>
             <a href="https://www.caster.fm">Radio Server Hosting</a>
           </div>
-
         </div>
       </div>
 
@@ -833,7 +1007,6 @@ function App() {
         <small>Information • Culture • Community</small>
         <p>© 2026 KenscoffPost Radio</p>
       </footer>
-
     </div>
   )
 }
