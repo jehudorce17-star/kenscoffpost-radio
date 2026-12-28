@@ -127,17 +127,12 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (page === 'News') {
-      loadNews()
-    }
-
-    if (page === 'Programs') {
-      loadEmissions()
-    }
+    if (page === 'News') loadNews()
+    if (page === 'Programs') loadEmissions()
   }, [page])
 
   // Chaje Caster.fm yon sèl fwa.
-  // Player la rete monte pandan tout navigasyon an.
+  // Player la rete monte pandan navigasyon ant paj yo.
   useEffect(() => {
     const existingScript = document.querySelector(
       'script[data-casterfm-widget]'
@@ -164,7 +159,87 @@ function App() {
     : ''
 
   return (
-    <div className="app" style={{ paddingBottom: '125px' }}>
+    <div className="app" style={{ paddingBottom: '75px' }}>
+
+      <style>{`
+        .persistent-radio-player {
+          position: fixed;
+          bottom: 0;
+          left: 0;
+          width: 100%;
+          height: 68px;
+          z-index: 9999;
+          background: #101010;
+          border-top: 2px solid #b5121b;
+          box-shadow: 0 -3px 15px rgba(0,0,0,0.3);
+          display: flex;
+          align-items: center;
+          padding: 5px 12px;
+        }
+
+        .radio-player-inner {
+          width: 100%;
+          max-width: 580px;
+          margin: 0 auto;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
+
+        .radio-player-info {
+          display: flex;
+          flex-direction: column;
+          flex-shrink: 0;
+          color: white;
+          font-size: 10px;
+        }
+
+        .radio-player-info small {
+          color: #ff5555;
+          margin-top: 4px;
+          font-size: 9px;
+        }
+
+        .persistent-radio-player .cstrEmbed {
+          width: 100%;
+          max-width: 290px;
+          min-width: 0;
+          height: 48px;
+          overflow: hidden;
+        }
+
+        .persistent-radio-player .cstrEmbed iframe {
+          width: 100% !important;
+          max-width: 290px !important;
+          height: 48px !important;
+          max-height: 48px !important;
+          border: none !important;
+        }
+
+        @media (max-width: 480px) {
+          .persistent-radio-player {
+            height: 65px;
+            padding: 5px 8px;
+          }
+
+          .radio-player-inner {
+            gap: 6px;
+          }
+
+          .radio-player-info {
+            font-size: 9px;
+          }
+
+          .radio-player-info small {
+            font-size: 8px;
+          }
+
+          .persistent-radio-player .cstrEmbed {
+            max-width: 220px;
+          }
+        }
+      `}</style>
 
       <header className="header">
         <div style={{
@@ -201,37 +276,13 @@ function App() {
         <button className="live">● LIVE RADIO</button>
       </header>
 
-      {/* PLAYER SA A RETE SOU TOUT PAJ YO */}
-      <div
-        className="persistent-radio-player"
-        style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          width: '100%',
-          zIndex: 9999,
-          background: '#101010',
-          borderTop: '2px solid #b5121b',
-          padding: '10px 16px',
-          boxShadow: '0 -4px 20px rgba(0,0,0,0.35)'
-        }}
-      >
-        <div style={{
-          maxWidth: '650px',
-          margin: '0 auto',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '14px',
-          flexWrap: 'wrap'
-        }}>
-          <div style={{ color: '#ffffff', minWidth: '115px' }}>
-            <strong style={{ display: 'block', fontSize: '13px' }}>
-              KENSCOFFPOST RADIO
-            </strong>
-            <small style={{ color: '#ff5555' }}>
-              ● LIVE • TOUT ANSANM
-            </small>
+      {/* TI JWÈ RADYO KI RETE SOU TOUT PAJ YO */}
+      <div className="persistent-radio-player">
+        <div className="radio-player-inner">
+
+          <div className="radio-player-info">
+            <strong>KENSCOFFPOST RADIO</strong>
+            <small>● LIVE • TOUT ANSANM</small>
           </div>
 
           <div
@@ -242,16 +293,11 @@ function App() {
             data-color="EF280B"
             data-channelId=""
             data-rendered="false"
-            style={{
-              flex: '1',
-              minWidth: '230px',
-              maxWidth: '430px'
-            }}
           >
-            <a href="https://www.caster.fm">Shoutcast Hosting</a>
+            <a href="https://www.caster.fm">Radio Hosting</a>
             <a href="https://www.caster.fm">Stream Hosting</a>
-            <a href="https://www.caster.fm">Radio Server Hosting</a>
           </div>
+
         </div>
       </div>
 
